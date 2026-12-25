@@ -18,7 +18,7 @@ variable {F E : Type*} [Field F] [Field E] [Algebra F E]
 
 /-- coefficientwise derivation on `F[X]` -/
 def cD (d : Derivation ℤ F F) : Derivation ℤ F[X] F[X] :=
-  PolynomialModule.equivPolynomialSelf.compDer d.mapCoeff
+  PolynomialModule.equivPolynomialSelf.compDer d.mapCoeffs
 
 @[simp] lemma cD_coeff (d : Derivation ℤ F F) (p : F[X]) (i : ℕ) :
     (cD d p).coeff i = d (p.coeff i) := rfl
@@ -38,9 +38,12 @@ lemma D_aeval' {d : Derivation ℤ F F} {D : Derivation ℤ E E}
       rw [map_add, map_add, hp, hq, map_add (cD d), derivative_add, map_add, map_add]; ring
   | monomial n a h =>
       have e : (C a * X ^ (n+1) : F[X]) = (C a * X ^ n) * X := by ring
-      rw [e, map_mul, Derivation.leibniz, h, (cD d).leibniz, cD_X, derivative_mul]
-      simp only [aeval_X, map_add, map_mul, smul_eq_mul, derivative_X, mul_zero, mul_one,
-        zero_add]
+      have h2 : cD d (C a * X ^ n * X) = cD d (C a * X ^ n) * X := by
+        rw [(cD d).leibniz, cD_X, smul_zero, zero_add, smul_eq_mul, mul_comm]
+      have h3 : derivative (C a * X ^ n * X) = derivative (C a * X ^ n) * X + C a * X ^ n := by
+        rw [derivative_mul, derivative_X, mul_one]
+      rw [e, h2, h3, map_mul, D.leibniz, h, map_add, map_mul, map_mul, aeval_X]
+      simp only [smul_eq_mul]
       ring
 
 lemma D_aeval {d : Derivation ℤ F F} {D : Derivation ℤ E E}
@@ -193,7 +196,9 @@ lemma reg_or_pole (hv : Transcendental F v) (a : F) (hx : Rat' F v x) :
       div_mul_cancel₀ _ hS2⟩
     rw [map_mul, map_pow, hqv]
     apply mul_left_cancel₀ (pow_ne_zero m hq0)
-    rw [← mul_assoc, ← pow_add, Nat.add_sub_cancel' hmk, ← h]; ring
+    have hk : q ^ k = q ^ m * q ^ (k - m) := by rw [← pow_add, Nat.add_sub_cancel' hmk]
+    rw [hk] at h
+    linear_combination h
   · right
     refine ⟨m - k, P1.eval a / S1.eval a, by omega, div_ne_zero hP2 hS2, P1, S1, hS2, ?_,
       div_mul_cancel₀ _ hS2⟩
@@ -293,21 +298,21 @@ lemma rec_of_minpoly {d : Derivation ℤ K K} {D : Derivation ℤ E E}
     by simp [Nat.succ_le_of_lt hNpos]⟩
   intro j hj
   have h1 : (1:ℕ) ≤ N := hNpos
-  simp only [if_pos hj, if_pos h1, if_pos (show j ≤ N by omega)]
+  simp only [ite_eq_left hj, ite_eq_left h1, ite_eq_left (show j ≤ N by omega)]
   rcases Nat.lt_or_ge (j+1) N with h | h
   · obtain ⟨i, rfl⟩ : ∃ i, N = i + j + 2 := ⟨N - j - 2, by omega⟩
-    have hc := congrArg (fun q => coeff q (i+1)) hI
+    have hc := congrArg (fun q => Polynomial.coeff q (i+1)) hI
     simp only [coeff_R_succ, coeff_zero] at hc
-    rw [if_pos (by omega)]
+    rw [ite_eq_left (by omega)]
     rw [show i + j + 2 - (j+2) = i by omega, show i + j + 2 - (j+1) = i + 1 by omega,
       show i + j + 2 - j = i + 2 by omega]
     push_cast at hc ⊢
     linear_combination hc
   · have hN' : N = j + 1 := by omega
     subst hN'
-    have hc := congrArg (fun q => coeff q 0) hI
+    have hc := congrArg (fun q => Polynomial.coeff q 0) hI
     simp only [coeff_R_zero, coeff_zero] at hc
-    rw [if_neg (by omega)]
+    rw [ite_eq_right (by omega)]
     rw [show j + 1 - (j+1) = 0 by omega, show j + 1 - j = 1 by omega]
     push_cast at hc ⊢
     linear_combination hc
@@ -327,23 +332,23 @@ lemma root_of_rec [IsAlgClosed K] [CharZero K] {d : Derivation ℤ K K} {r : K} 
   set P : K[X] := ∑ i ∈ Finset.range (N+1), C (s (N - i)) * X ^ i with hPdef
   have hc : ∀ i, P.coeff i = if i ≤ N then s (N - i) else 0 := by
     intro i
-    rw [hPdef, finset_sum_coeff]
+    rw [hPdef, finsetSum_coeff]
     simp only [coeff_C_mul_X_pow]
     rw [Finset.sum_ite_eq]
     simp [Nat.lt_succ_iff]
-  have hz : ∀ i, N < i → P.coeff i = 0 := fun i hi => by rw [hc, if_neg (by omega)]
-  have hone : P.coeff N = 1 := by rw [hc, if_pos le_rfl, Nat.sub_self, h.1]
+  have hz : ∀ i, N < i → P.coeff i = 0 := fun i hi => by rw [hc, ite_eq_right (by omega)]
+  have hone : P.coeff N = 1 := by rw [hc, ite_eq_left le_rfl, Nat.sub_self, h.1]
   have hI : cD d P + derivative P * (C r - X ^ 2) - P * (C (s 1) - C (N : K) * X) = 0 := by
     ext i
     rw [coeff_zero]
     cases i with
     | zero =>
-      rw [coeff_R_zero, hc 0, hc 1, if_pos (Nat.zero_le _), if_pos hN, Nat.sub_zero]
+      rw [coeff_R_zero, hc 0, hc 1, ite_eq_left (Nat.zero_le _), ite_eq_left hN, Nat.sub_zero]
       have := h.2.1 (N-1) (by omega)
       rw [show N - 1 + 2 = N + 1 by omega, show N - 1 + 1 = N by omega, h.2.2,
         Nat.cast_sub hN] at this
       push_cast at this
-      linear_combination -this
+      linear_combination this
     | succ i =>
       rw [coeff_R_succ]
       rcases Nat.lt_or_ge N (i+1) with h1 | h1
@@ -354,11 +359,11 @@ lemma root_of_rec [IsAlgClosed K] [CharZero K] {d : Derivation ℤ K K} {r : K} 
           subst this; rw [hone]; simp
       · rcases Nat.lt_or_ge N (i+2) with h2 | h2
         · have hNi : N = i + 1 := by omega
-          rw [hz (i+2) h2, ← hNi, hone, hc i, if_pos (by omega), show N - i = 1 by omega, hNi]
+          rw [hz (i+2) h2, ← hNi, hone, hc i, ite_eq_left (by omega), show N - i = 1 by omega, hNi]
           push_cast; simp; ring
         · obtain ⟨j, rfl⟩ : ∃ j, N = i + j + 2 := ⟨N - i - 2, by omega⟩
           have := h.2.1 j (by omega)
-          rw [hc (i+1), hc (i+2), hc i, if_pos (by omega), if_pos (by omega), if_pos (by omega),
+          rw [hc (i+1), hc (i+2), hc i, ite_eq_left (by omega), ite_eq_left (by omega), ite_eq_left (by omega),
             show i + j + 2 - (i+1) = j + 1 by omega, show i + j + 2 - (i+2) = j by omega,
             show i + j + 2 - i = j + 2 by omega]
           push_cast at this ⊢
@@ -367,7 +372,7 @@ lemma root_of_rec [IsAlgClosed K] [CharZero K] {d : Derivation ℤ K K} {r : K} 
   have hdeg : P.degree ≠ 0 := by
     have h1 : N ≤ P.natDegree := le_natDegree_of_ne_zero (by rw [hone]; exact one_ne_zero)
     intro h0
-    have := natDegree_eq_of_degree_eq_some h0
+    have := natDegree_eq_zero_iff_degree_le_zero.2 (le_of_eq h0)
     omega
   obtain ⟨a, ha⟩ := IsAlgClosed.exists_root P hdeg
   obtain ⟨S, hS1, hS2⟩ := exists_eq_pow_rootMultiplicity_mul_and_not_dvd P hP0 a
@@ -426,12 +431,12 @@ lemma algebraMap_inv_mul_cancel_nat (F : Type*) {E : Type*} [Field F] [Field E] 
 /-- A place where `v = 0`, `v' = v·H(v)`: the recursion can be evaluated there. -/
 lemma desc_core {v : E} (hv : Transcendental F v)
     (hd : ∀ c, D (algebraMap F E c) = algebraMap F E (d c)) {H : F[X]}
-    (hT : D v = v * aeval v H) {r : E} {r₀ : F} (hr : Val v 0 r r₀) {N : ℕ} (hN : 1 ≤ N)
+    (hT : D v = v * aeval v H) {r : E} {r₀ : F} (hr : Val v (0:F) r r₀) {N : ℕ} (hN : 1 ≤ N)
     {e : ℕ → E} (h : Rec D r N e) (hrat : Rat' F v (e 1)) :
-    ∃ s : ℕ → F, Rec d r₀ N s ∧ Val v 0 (e 1) (s 1) := by
+    ∃ s : ℕ → F, Rec d r₀ N s ∧ Val v (0:F) (e 1) (s 1) := by
   obtain ⟨h0, hrec, hend⟩ := h
-  have hv0 : Val v (0:F) v 0 := Val.var v 0
-  have hH : Val v 0 (aeval v H) (H.eval 0) := Val.poly v 0 H
+  have hv0 : Val v (0:F) v 0 := Val.var v (0:F)
+  have hH : Val v (0:F) (aeval v H) (H.eval 0) := Val.poly v (0:F) H
   have hstep : ∀ j : ℕ, j + 1 ≤ N → e (j+2) = algebraMap F E ((((j+1:ℕ):F)+1)⁻¹) *
       (e 1 * e (j+1) - D (e (j+1)) - r * ((N:E) - j) * e j) := by
     intro j hj
@@ -440,10 +445,10 @@ lemma desc_core {v : E} (hv : Transcendental F v)
     rw [h2]
     exact (algebraMap_inv_mul_cancel_nat F (j+1) (e (j+2))).symm
   rcases reg_or_pole hv 0 hrat with ⟨c, hc⟩ | ⟨m, c, hm, hc0, hc⟩
-  · have hreg : ∀ j, j ≤ N → (∃ c, Val v 0 (e j) c) ∧ ∃ c, Val v 0 (e (j+1)) c := by
+  · have hreg : ∀ j, j ≤ N → (∃ c : F, Val v (0:F) (e j) c) ∧ ∃ c : F, Val v (0:F) (e (j+1)) c := by
       intro j
       induction j with
-      | zero => intro _; exact ⟨⟨1, (Val.const v 0 1).congr (by simp [h0]) rfl⟩, ⟨c, hc⟩⟩
+      | zero => intro _; exact ⟨⟨1, (Val.const v (0:F) 1).congr (by simp [h0]) rfl⟩, ⟨c, hc⟩⟩
       | succ j ih =>
         intro hj
         obtain ⟨⟨c1, h1⟩, ⟨c2, h2⟩⟩ := ih (by omega)
@@ -451,9 +456,9 @@ lemma desc_core {v : E} (hv : Transcendental F v)
         swap
         · rw [hstep j hj]
           exact ((((hc.mul h2).sub (h2.D0 hv hd hT)).sub
-            ((hr.mul ((Val.const v 0 ((N:F) - j)).congr (y := (N:E) - j) (by simp) rfl)).mul
+            ((hr.mul ((Val.const v (0:F) ((N:F) - j)).congr (y := (N:E) - j) (by simp) rfl)).mul
               h1)).cmul _)
-    have hreg' : ∀ j, j ≤ N + 1 → ∃ c, Val v 0 (e j) c := by
+    have hreg' : ∀ j, j ≤ N + 1 → ∃ c : F, Val v (0:F) (e j) c := by
       intro j hj
       rcases Nat.lt_or_ge j (N+1) with h' | h'
       · exact (hreg j (by omega)).1
@@ -461,26 +466,26 @@ lemma desc_core {v : E} (hv : Transcendental F v)
         subst this; exact (hreg N le_rfl).2
     choose! s hs using hreg'
     refine ⟨s, ⟨?_, ?_, ?_⟩, hs 1 (by omega)⟩
-    · exact (hs 0 (by omega)).uniq hv ((Val.const v 0 1).congr (by simp [h0]) rfl)
+    · exact (hs 0 (by omega)).uniq hv ((Val.const v (0:F) 1).congr (by simp [h0]) rfl)
     · intro j hj
       have L := (hs (j+2) (by omega)).cmul ((j:F)+2)
       have R := ((((hs 1 (by omega)).mul (hs (j+1) (by omega))).sub
         ((hs (j+1) (by omega)).D0 hv hd hT)).sub
-          ((hr.mul ((Val.const v 0 ((N:F) - j)).congr (y := (N:E) - j) (by simp) rfl)).mul
+          ((hr.mul ((Val.const v (0:F) ((N:F) - j)).congr (y := (N:E) - j) (by simp) rfl)).mul
             (hs j (by omega))))
       rw [← hrec j hj] at R
       exact (L.congr (by simp) rfl).uniq hv R
-    · exact (hs (N+1) le_rfl).uniq hv ((Val.const v 0 0).congr (by simp [hend]) rfl)
+    · exact (hs (N+1) le_rfl).uniq hv ((Val.const v (0:F) 0).congr (by simp [hend]) rfl)
   · exfalso
-    have hc' : Val v 0 (v ^ m * e 1) c := hc.congr (by simp) rfl
+    have hc' : Val v (0:F) (v ^ m * e 1) c := hc.congr (by simp) rfl
     have hz : (0:F) ^ m = 0 := zero_pow (by omega)
-    have key : ∀ j, j ≤ N → (∃ c, c ≠ 0 ∧ Val v 0 (v ^ (m*j) * e j) c) ∧
-        ∃ c, c ≠ 0 ∧ Val v 0 (v ^ (m*(j+1)) * e (j+1)) c := by
+    have key : ∀ j, j ≤ N → (∃ c : F, c ≠ 0 ∧ Val v (0:F) (v ^ (m*j) * e j) c) ∧
+        ∃ c : F, c ≠ 0 ∧ Val v (0:F) (v ^ (m*(j+1)) * e (j+1)) c := by
       intro j
       induction j with
       | zero =>
         intro _
-        exact ⟨⟨1, one_ne_zero, (Val.const v 0 1).congr (by simp [h0]) rfl⟩,
+        exact ⟨⟨1, one_ne_zero, (Val.const v (0:F) 1).congr (by simp [h0]) rfl⟩,
           ⟨c, hc0, hc'.congr (by simp) rfl⟩⟩
       | succ j ih =>
         intro hj
@@ -577,7 +582,9 @@ lemma no_exp (hconst : ∀ x : E, D x = 0 → ∃ c : F, algebraMap F E c = x)
   have hz0 : algebraMap F E x ≠ 0 := by simpa using hx
   set z := algebraMap F E x with hz
   have hz' : (q:E) * D z = p * algebraMap F E b * z := by
-    rw [hz, hd]; exact_mod_cast congrArg (algebraMap F E) h
+    have h' := congrArg (algebraMap F E) h
+    simp only [map_mul, map_natCast] at h'
+    rw [hz, hd]; exact h'
   have e1 : z ^ q / u ^ p * u ^ p = z ^ q := div_mul_cancel₀ _ (pow_ne_zero _ hu0)
   set y := z ^ q / u ^ p with hy
   have e2 := congrArg D e1
@@ -596,7 +603,7 @@ lemma no_exp (hconst : ∀ x : E, D x = 0 → ∃ c : F, algebraMap F E c = x)
   apply hu
   refine ⟨C c * X ^ p - C (x ^ q), ?_, ?_⟩
   · intro h0
-    have := congrArg (fun r => coeff r 0) h0
+    have := congrArg (fun r => Polynomial.coeff r 0) h0
     simp [coeff_X_pow, hp.ne', hp.ne] at this
     exact hx this.1
   · simp only [map_sub, map_mul, aeval_C, map_pow, aeval_X]
@@ -620,7 +627,7 @@ lemma d_rat (d : Derivation ℤ F F) (q : ℚ) : d (q:F) = 0 := by
     exact_mod_cast congrArg (Rat.cast : ℚ → F) (Rat.den_mul_eq_num q)
   have h3 := congrArg d h2
   rw [Derivation.leibniz, Derivation.map_natCast, Derivation.map_intCast] at h3
-  simp only [smul_zero, add_zero, smul_eq_mul] at h3
+  simp only [smul_eq_mul, mul_zero, add_zero] at h3
   exact (mul_eq_zero.1 h3).resolve_left (by exact_mod_cast q.den_nz)
 
 lemma Val.nat_sub (v : E) (a : F) (N j : ℕ) : Val v a ((N:E) - j) ((N:F) - j) :=
@@ -731,7 +738,7 @@ lemma no_zero_origin (hconst : ∀ x : E, D x = 0 → ∃ c : F, algebraMap F E 
       refine ⟨Nat.find_min hex (m := i) (by omega), ?_⟩
       have := srec i (by omega)
       rw [show i + 2 = k + 1 by omega, hk0] at this
-      linear_combination -this
+      linear_combination this
   have hx0 : s k ^ M / c ≠ 0 := div_ne_zero (pow_ne_zero _ hsk.1) hc
   refine no_exp hconst hd hu hDu hx0 (p := m) (q := 1) (by omega) ?_
   have e1 : s k ^ M / c * c = s k ^ M := div_mul_cancel₀ _ hc
@@ -794,7 +801,9 @@ lemma no_reciprocal (hconst : ∀ x : E, D x = 0 → ∃ c : F, algebraMap F E c
       congr 1
       have : v ^ n = v ^ (n - i) * v ^ i := by rw [← pow_add]; congr 1; omega
       rw [this, mul_assoc, ← mul_pow, huv, one_pow, mul_one]
-    · rw [← coeff_zero_eq_eval_zero, coeff_zero_reverse, hS.leadingCoeff]; simp
+    · have h1 : S.reverse.eval 0 = 1 := by
+        rw [← coeff_zero_eq_eval_zero, coeff_zero_reverse, hS.leadingCoeff]
+      rw [h1]; simp
   set y := v ^ n * aeval u S with hydef
   have hy0 : y ≠ 0 := hy.ne_zero hv one_ne_zero
   have hy' : Val v 0 (D y) (0:F) := (hy.D0 hv hd hT).congr rfl (by simp)
@@ -816,7 +825,7 @@ lemma no_reciprocal (hconst : ∀ x : E, D x = 0 → ∃ c : F, algebraMap F E c
         = algebraMap F E (d p₀) * y - algebraMap F E p₀ * (D y + n * algebraMap F E b * y) := by
       apply mul_right_cancel₀ hSu
       linear_combination (y * aeval u S) * h1 - g * aeval u S * h3
-        + (D y + n * algebraMap F E b * y - (M:E) * e 1 * y) * aeval u S * hgS
+        - ((M:E) * e 1 * y + (D y + n * algebraMap F E b * y)) * aeval u S * hgS
     simp only [map_inv₀, map_natCast, map_sub, map_div₀, map_mul]
     field_simp
     linear_combination -h4
@@ -836,7 +845,7 @@ lemma no_reciprocal (hconst : ∀ x : E, D x = 0 → ∃ c : F, algebraMap F E c
         obtain ⟨i, hi⟩ : ∃ i, N = 2*k + 1 + i := ⟨N - (2*k+1), by omega⟩
         refine ⟨(((2*k+1:ℕ):ℚ)+1)⁻¹ * ((1+i) * q), by positivity, ?_⟩
         have V := ((((hVv.pow 2).mul (he1.mul h2)).sub ((hVv.pow 2).mul ((h2.D0 hv hd hT).add
-          (h2.cmul ((2*k:ℕ) * b))))).add (h1.cmul (1+i))).cmul (((2*k+1:ℕ):F)+1)⁻¹
+          (h2.cmul ((2*k:ℕ) * b))))).add (h1.cmul (1 + (i:F)))).cmul (((2*k+1:ℕ):F)+1)⁻¹
         refine V.congr ?_ ?_
         · have hz := algebraMap_inv_mul_cancel_nat F (2*k+1) (v^(2*(k+1)) * e (2*(k+1)))
           rw [← hz]; congr 1
@@ -859,7 +868,7 @@ lemma no_reciprocal (hconst : ∀ x : E, D x = 0 → ∃ c : F, algebraMap F E c
         (((2*k+2:ℕ):ℚ)+1)⁻¹ * ((2*k+2:ℕ) * q + (1+i) * y), by positivity, by positivity,
         fun _ => by positivity, ?_⟩
       have V := (((he1.mul h1).sub ((h1.D0 hv hd hT).add
-          (h1.cmul ((2*k+2:ℕ) * b)))).add (h2.cmul (1+i))).cmul (((2*k+2:ℕ):F)+1)⁻¹
+          (h1.cmul ((2*k+2:ℕ) * b)))).add (h2.cmul (1 + (i:F)))).cmul (((2*k+2:ℕ):F)+1)⁻¹
       refine V.congr ?_ ?_
       · have hz := algebraMap_inv_mul_cancel_nat F (2*k+2) (v^(2*(k+1)) * e (2*(k+1)+1))
         rw [← hz]; congr 1
@@ -981,7 +990,7 @@ lemma no_rational_solution
     rw [← hLa, map_mul, Derivation.leibniz, hLa, hLa]; simp only [smul_eq_mul, map_add, map_mul]
     ring
   have hLadd : ∀ p q, L (p + q) = L p + L q := by
-    intro p q; apply hinj; rw [← hLa, map_add, map_add, hLa, hLa, map_add]
+    intro p q; ext i; rw [coeff_add, hLc, hLc, hLc, coeff_add, map_add]; ring
   obtain ⟨P, S, hcop, hS, hPS⟩ : ∃ P S : F[X], IsCoprime S P ∧ S ≠ 0 ∧
       w * aeval u S = aeval u P := by
     obtain ⟨P, S, hS, h⟩ := hw
@@ -1008,7 +1017,7 @@ lemma no_rational_solution
     apply hinj
     simp only [map_mul, map_sub, map_neg, map_add, map_pow, aeval_X]
     rw [← hD1, ← hPS]
-    linear_combination (-(aeval u S)^2) * hR
+    linear_combination ((aeval u S)^2) * hR
   obtain ⟨A, hA⟩ := hcop.dvd_of_dvd_mul_left ⟨_, hmain⟩
   have hPA : P = L S + S * A := by linear_combination hA
   have star : L (L S) + 2 * A * L S + (L A + A * A + X ^ 2) * S = 0 := by
@@ -1060,7 +1069,7 @@ lemma no_rational_solution
     ring
   have hz : ∀ i, n < i → S.coeff i = 0 := fun i hi => coeff_eq_zero_of_natDegree_lt hi
   have hsn : S.coeff n ≠ 0 := by rw [hn]; exact leadingCoeff_ne_zero.2 hS
-  have c2 := congrArg (fun q => coeff q (n+1+1)) star2
+  have c2 := congrArg (fun q => Polynomial.coeff q (n+1+1)) star2
   simp only [coeff_add, coeff_C_mul, coeff_X_mul, hLc, coeff_zero] at c2
   rw [hz (n+1+1) (by omega), hz (n+1) (by omega)] at c2
   simp only [map_zero, mul_zero, add_zero, zero_add] at c2
@@ -1071,7 +1080,7 @@ lemma no_rational_solution
     rw [map_add, Derivation.leibniz_pow, Derivation.map_one_eq_zero, map_zero] at h1
     simpa [hα0] using h1
   rw [hα2] at star2
-  have c1 := congrArg (fun q => coeff q (n+1)) star2
+  have c1 := congrArg (fun q => Polynomial.coeff q (n+1)) star2
   simp only [coeff_add, coeff_C_mul, coeff_X_mul, hLc, coeff_zero] at c1
   rw [hz (n+1) (by omega), hdα] at c1
   simp only [map_zero, mul_zero, zero_mul, add_zero, zero_add] at c1
@@ -1091,7 +1100,7 @@ lemma no_rational_solution
     · rw [h]; simp [mul_coeff_zero]
     · obtain ⟨k, hk⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
       rw [hk, coeff_X_mul]; exact hp k (by omega)
-  have c0 := congrArg (fun q => coeff q m) star2
+  have c0 := congrArg (fun q => Polynomial.coeff q m) star2
   simp only [coeff_add, coeff_C_mul, coeff_zero] at c0
   rw [hXlow S hlow, hXlow (L S) (fun i hi => by rw [hLc, hlow i hi]; simp)] at c0
   simp only [hLc, map_zero, zero_mul, mul_zero, add_zero] at c0
@@ -1172,14 +1181,16 @@ lemma exists_g [IsAlgClosed E]
     have h2 := D_aeval' hd x P
     rw [hx, map_zero] at h2
     have h3 : D x = algebraMap K E r - x ^ 2 := by
-      apply mul_left_cancel₀ hne; linear_combination h1 - h2
+      apply mul_left_cancel₀ hne; linear_combination -h1 - h2
     have h4 := congrArg (fun q => aeval x (derivative q)) hI
     simp only [derivative_sub, derivative_add, derivative_mul, derivative_C, derivative_X_pow,
       derivative_X, hcomm, map_add, map_sub, map_mul, map_pow, aeval_C, aeval_X, map_zero, hx,
       map_natCast, zero_mul, sub_zero, zero_add, mul_one, zero_sub, map_one,
       derivative_natCast] at h4
+    have h5 : aeval x (2 : K[X]) = (2 : E) := map_ofNat _ 2
     rw [D_aeval' hd, h3]
     norm_num at h4
+    rw [h5] at h4
     linear_combination h4
   have hσ : ∀ σ : K⟮w⟯ →ₐ[K] E, aeval (σ (AdjoinSimple.gen K w)) P = 0 := by
     intro σ
@@ -1423,7 +1434,7 @@ theorem no_closed_form [IsAlgClosed F] [IsAlgClosed E] {d : Derivation ℤ F F}
   rw [Derivation.leibniz] at e2
   simp only [smul_eq_mul] at e2
   apply mul_right_cancel₀ hx0
-  linear_combination e2 - D x / x * e1 + hode
+  linear_combination e2 + D x / x * e1 + hode
 
 end tower
 
@@ -1485,8 +1496,12 @@ theorem solvable_partner {ε : ℝ} (hε : ε ≠ 0) (t : ℝ) :
   have hE : HasDerivAt (fun t : ℝ => Real.exp (-(ε * t / 2)))
       (Real.exp (-(ε * t / 2)) * (-(ε / 2))) t := by
     have : HasDerivAt (fun t : ℝ => -(ε * t / 2)) (-(ε / 2)) t := by
-      have := (((hasDerivAt_id t).const_mul ε).div_const 2).neg
-      simpa using this
+      have h := (hasDerivAt_id t).const_mul (-(ε / 2))
+      have hf : (fun t : ℝ => -(ε * t / 2)) = fun y => -(ε / 2) * id y := by
+        funext y; simp only [id]; ring
+      rw [hf]
+      convert h using 1
+      ring
     exact this.exp
   have hP := hE.const_mul (2 / ε)
   refine ⟨?_, ?_⟩
