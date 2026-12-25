@@ -1,12 +1,22 @@
 /-
-Aging spring: x'' + e^(-ε t^p) x = 0 has no closed-form (Liouvillian) solution.
+The last swing of an aging pendulum: the statements verified by machine.
 
-STATUS: NOT YET COMPILED. Written against current Mathlib, but no Lean checker was
-available when it was written. It contains no `sorry`; expect to fix some lemma names or tactic
-steps before it compiles. Treat it as verified only once Lean accepts it and the
-`#print axioms` lines at the end list only propext, Classical.choice and Quot.sound.
+This file compiles with Lean and Mathlib v4.37.1 and contains no `sorry`. The `#print axioms` lines at
+the end list only `propext`, `Classical.choice` and `Quot.sound`. The mathematics is explained in
+`paper/last-swing.pdf`; theorem numbers below refer to it.
 
-Main statements: `no_closed_form`, `renormalised`, `terminal_velocity`, `solvable_partner`.
+* `no_closed_form`       Theorem 6.1: if `u' / u` lies in an algebraically closed differential field `F`
+                         containing all constants, and `u` is transcendental over `F`, then
+                         `x'' + u² x = 0` has no nonzero solution in any Liouvillian tower over `F(u)`.
+* `renormalised_force`   the identity behind Theorem 2.1, for an arbitrary force
+  (`renormalised`        is the case of the spring)
+* `painleve_obstruction` Theorem 4.1(i): the running index measures the obstruction to integrability
+* `terminal_velocity`    the formula `v∞ = x'(0) B(0) - x(0) B'(0)` of Theorem 3.3(ii)
+* `aging_generates`      the Lie algebra argument in the proof of Theorem 7.1
+* `solvable_partner`     Remark 3.6 for `p = 1`: a damped spring for which the WKB phase is exact
+
+Not in this file: that `exp(-ε t^p / 2)` is transcendental over the closure of `ℂ(t, t^p)`, the passage
+to Galois groups, the asymptotic laws, and the theorems on geometry and chaos. Those proofs are in the paper.
 -/
 import Mathlib
 open Polynomial

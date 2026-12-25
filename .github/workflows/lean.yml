@@ -19,6 +19,11 @@ jobs:
         run: |
           [ -f lake-manifest.json ] || lake update
           lake exe cache get
-          echo "MANIFEST-BEGIN"; cat lake-manifest.json; echo "MANIFEST-END"
       - name: Check the proof
-        run: lake build
+        run: |
+          set -o pipefail
+          lake build 2>&1 | tee build.log
+      - name: Only the three standard axioms, and no sorry
+        run: |
+          test "$(grep -c 'depends on axioms: \[propext, Classical.choice, Quot.sound\]$' build.log)" -eq 7
+          if grep -n "declaration uses" build.log; then exit 1; fi

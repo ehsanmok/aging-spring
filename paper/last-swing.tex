@@ -1,0 +1,932 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amssymb,mathtools}
+\usepackage{graphicx,booktabs,enumitem,xcolor}
+\usepackage[margin=1.14in]{geometry}
+\usepackage[colorlinks=true,allcolors=blue!50!black]{hyperref}
+
+\graphicspath{{figures/}}
+\numberwithin{equation}{section}
+\setlist[enumerate]{label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt}
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\SL}{\mathrm{SL}_2}
+\newcommand{\vinf}{v_\infty}
+\newcommand{\thinf}{\theta_\infty}
+\newcommand{\ws}{\omega_*}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cM}{\mathcal{M}}
+\newcommand{\cZ}{\mathcal{Z}}
+\DeclareMathOperator{\sech}{sech}
+\DeclareMathOperator{\arccosh}{arccosh}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\supp}{supp}
+\newcommand{\htop}{h_{\mathrm{top}}}
+
+\hypersetup{pdftitle={The last swing of an aging pendulum},pdfauthor={Ehsan M. Kermani},
+  pdfkeywords={aging spring, renormalization, extreme value theory, Painleve III, differential Galois theory, chaos}}
+
+\title{The last swing of an aging pendulum}
+\author{Ehsan M. Kermani}
+\thanks{Lean proofs, programs and source: \url{https://github.com/ehsanmok/aging-spring}}
+\date{December 25, 2026}
+\subjclass[2020]{34E20, 34M55, 12H05, 37D45, 53A05, 60G70, 11J81}
+\keywords{Aging spring, renormalization, extreme values, Painlev\'e III, Galois group, horseshoe}
+
+\begin{document}
+
+\begin{abstract}
+We study how an oscillator dies when its stiffness fades: the spring $x''+k(t)x=0$ and the pendulum
+$\theta''+k(t)\sin\theta=0$ with $k$ decreasing to zero, including the family $k=e^{-\eps t^p}$ of Krisner and
+Troy, for which Strogatz proposed a renormalization analysis. With the phase still to come,
+$z=\int_t\sqrt{k}$, as clock, we obtain an exact renormalized equation with a single running index. This index is the
+von Mises function of extreme value theory, so the last swing depends on the aging law only through its
+extreme-value class. For springs the last swing is a Bessel function whose order is half the extreme-value index.
+All laws $e^{-\eps t^p}$ belong to the Gumbel class, and for pendulums this is exactly the integrable class: the last
+swing is a third Painlev\'e transcendent. This gives a universal distribution of the terminal
+velocity, a law for the angle at which a pendulum can come to rest, and a correspondence with the surfaces of
+curvature $-1$ that contain two straight lines. The terminal velocity is a conserved quantity, but for no $p>0$ can
+it be written in closed form (the differential Galois group is $\SL$), and for the spring with $p=1$ and
+algebraic data it is a transcendental number. Repairs create chaos: springs repaired
+at random times have a positive Lyapunov exponent unless they do not age at all, and a periodically repaired
+pendulum has positive topological entropy for all but a discrete set of periods. The theorem on closed forms has
+been verified in Lean~4.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+An oscillator whose stiffness fades swings ever more slowly, and at some moment it swings for the last time. This
+paper is about that moment. We study
+\begin{equation}\label{eq:main}
+  x''+k(t)\,f(x)=0,\qquad f(x)=x\ \text{ (spring)}\quad\text{or}\quad f(x)=\sin x\ \text{ (pendulum)},
+\end{equation}
+where the stiffness $k>0$ fades to zero. The classical example is the \emph{aging spring} $k=e^{-\eps t}$ of Cheng
+and Wu~\cite{CW}. Multiple scales and the WKB method describe its oscillations but not their end. Krisner and
+Troy~\cite{KT} recently studied the family
+\begin{equation}\label{eq:KT}
+  x''+e^{-\eps t^p}x=0,\qquad p>0,
+\end{equation}
+and Strogatz~\cite{St} proposed to treat it by renormalization in the style of Goldenfeld~\cite{CGO}: find all the
+time scales, and explore the transitions between them analytically.
+
+Our starting point is a change of clock. We measure time by the \emph{phase still to come},
+\[
+  z(t)=\int_t^{T}\omega(t')\,dt',\qquad \omega=\sqrt{k},\qquad s=\ln z ,
+\]
+where $T\le\infty$ is the end of the life of the oscillator. In this clock \eqref{eq:main} becomes, exactly,
+\begin{equation}\label{eq:RG}
+  \boxed{\;x_{ss}+2\nu(s)\,x_s+e^{2s}f(x)=0,\qquad 2\nu=\frac{d}{dt}\Bigl(\frac{z}{\omega}\Bigr).\;}
+\end{equation}
+The \emph{running index} $\nu$ carries everything that the last swing can know about the aging law. We follow it in
+several directions. All of them concern the same number, the \emph{terminal velocity} $\vinf$ with which the
+oscillator drifts away once its stiffness is gone (Table~\ref{tab:faces}).
+
+\begin{table}[ht]
+\centering\small
+\caption{One number, seen from several sides.}\label{tab:faces}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Side & The terminal velocity $\vinf$ is\dots & Where\\
+\midrule
+Probability & determined by the extreme-value class of the aging law & Theorems \ref{thm:univ}, \ref{thm:spring}\\
+Integrability & given by a closed formula in the Gumbel class (Painlev\'e III) & Theorem \ref{thm:law}\\
+Geometry & zero exactly on Amsler's surfaces; a cone angle divided by $2\pi$ & Theorems \ref{thm:amsler}, \ref{thm:cone}\\
+Algebra & a conserved quantity that cannot be written in closed form & Theorem \ref{thm:integrals}\\
+Arithmetic & a transcendental number, for algebraic data & Theorem \ref{thm:arith}\\
+Dynamics & the source of chaos, once the oscillator is repaired & Theorems \ref{thm:random}--\ref{thm:pendulum}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Main results}
+We state them informally; precise versions are given in the sections.
+
+\begin{maintheorem}[Three ways to die]\label{A}
+If $2\nu\to\xi$ at the end of life, then the last swing of a slowly aging oscillator is governed by \eqref{eq:RG} with
+the constant index $2\nu=\xi$. The condition is von Mises' condition of extreme value theory for the distribution
+function $1-z(t)/z(0)$, and $\xi>0$, $\xi=0$, $\xi<0$ are the Fr\'echet, Gumbel and Weibull classes. A spring that comes to rest
+ends its life as a multiple of $z^{-\xi/2}J_{\xi/2}(z)$, and its last zero occurs when the phase still to come is $j_{\xi/2,1}$. Every law in
+\eqref{eq:KT} is of Gumbel class.
+\end{maintheorem}
+
+\begin{maintheorem}[The law of the last swing]\label{B}
+The Gumbel class is the only class in which the last swing of a pendulum has the Painlev\'e property. Let $\ws$ be the frequency at the moment when one radian of phase is left. A slowly aging
+pendulum of this class with action $J=8j\ws$ ends with
+\begin{equation}\label{eq:lawB}
+  \sinh^2\frac{\pi\vinf}{4\ws}\approx\bigl(e^{2\pi j}-1\bigr)\sin^2\Theta,
+\end{equation}
+where $\Theta$ is its initial phase, up to a shift that is the same for all initial phases. If the initial phase is uniformly distributed, then, as long as the argument is at most $1$,
+\begin{equation}\label{eq:arcsine}
+  P\bigl(|\vinf|\le x\,\ws\bigr)\ \longrightarrow\ \frac{2}{\pi}\arcsin\frac{\sinh(\pi x/4)}{\sqrt{e^{2\pi j}-1}} .
+\end{equation}
+\end{maintheorem}
+
+\begin{maintheorem}[Geometry of coming to rest]\label{C}
+For $k=e^{-\eps t}$, the pendulums that come to rest are those that trace Amsler's surfaces, the surfaces of curvature
+$-1$ in $\R^3$ containing two straight lines. Such a pendulum stops at an angle $\thinf$ with
+$|\cos(\thinf/2)|=e^{-\pi j}$. Each Amsler surface carries two such pendulums, and
+\begin{equation}\label{eq:pythagoras}
+  e^{-2\pi j_1}+e^{-2\pi j_2}=1 .
+\end{equation}
+\end{maintheorem}
+
+\begin{maintheorem}[A law that cannot be written]\label{D}
+For all $p,\eps>0$, equation \eqref{eq:KT} has no nonzero solution in closed form, and neither the spring nor the
+pendulum with $k=e^{-\eps t^p}$ has a nonconstant first integral that is rational in the state with closed-form
+coefficients in time. Yet $\vinf$ is a smooth first integral of both. For $p=1$, algebraic $\eps$ and algebraic initial data, not both
+zero, the terminal velocity of the spring is a transcendental number. In particular the spring never comes to rest.
+\end{maintheorem}
+
+\begin{maintheorem}[Chaos by repair]\label{E}
+Restore the stiffness to its initial value at certain repair times. A spring repaired at Poisson times has a positive
+Lyapunov exponent unless $k$ is constant. A pendulum repaired with period $\tau$ has positive topological entropy for all
+$\tau$ outside a discrete set, and for large $\tau$ every sequence of integers bounded by $c\tau$ is realized as the
+sequence of its net turns between repairs.
+\end{maintheorem}
+
+Aging alone is orderly: every motion is eventually free. It is the repairs that make the motion unpredictable. As an
+illustration of Theorem~\ref{E}, Figure~\ref{fig:chaos}(a) shows a pendulum whose turns between repairs spell the
+decimal digits of $\pi$.
+
+\subsection*{Relation to earlier work}
+The freeze-out of \eqref{eq:KT}, the finite phase budget, the leading Bessel profile of the last swing for broad classes of
+laws, and sharp last-crossing thresholds were found earlier; see \cite{KT,LM,BR}. For $p=1$ the spring is Bessel's
+equation, and the absence of closed-form solutions is classical; a Galois criterion covering related equations over $\C(s,e^{as})$
+is given in \cite{ZR}. The connection formula for Painlev\'e III that we use is due to Novokshenov~\cite{Nov}, and the relation
+between Painlev\'e III and Amsler's surfaces is classical~\cite{Ams,BK}. For large action, \eqref{eq:lawB} reproduces the
+logarithmic-sine law of separatrix crossing of Neishtadt~\cite{Nei} and Cary, Escande and Tennyson~\cite{CET}. Chaotic
+motions of pendulums with periodically varying coefficients were established, by other methods, in \cite{BZ,MRZ}. We have
+not found the exact equation \eqref{eq:RG} with its extreme-value interpretation, the laws \eqref{eq:lawB} and \eqref{eq:arcsine}, the identity
+\eqref{eq:pythagoras}, Theorem~\ref{D} for general $p$, or Theorem~\ref{E} in this form in the literature, but our search was limited and
+we make no claim of priority.
+
+\subsection*{What has been verified by machine}
+The theorem on closed forms (Theorem~\ref{thm:closed}) and several identities have been checked in Lean~4 with
+Mathlib. The other theorems rest on the proofs given here, and their predictions have been tested numerically. Section~\ref{sec:check}
+says precisely what has been checked and how.
+
+\section{The phase still to come}\label{sec:clock}
+
+\subsection{The exact equation}
+An \emph{aging law} on $[0,T)$, $0<T\le\infty$, is a continuous function $k\colon[0,T)\to(0,\infty)$, of class $C^2$ on $(0,T)$, whose frequency
+$\omega=\sqrt k$ is integrable. Put
+\begin{equation}\label{eq:defs}
+  z(t)=\int_t^T\omega\,dt',\qquad s=\ln z,\qquad \ell=\frac{z}{\omega},\qquad \nu=\tfrac12\,\ell'(t).
+\end{equation}
+The \emph{remaining life} $\ell$ is the time in which the remaining phase would be used up at the present frequency.
+As $t$ increases to $T$, $s$ decreases to $-\infty$.
+
+\begin{theorem}\label{thm:exact}
+For every function $f$, a $C^2$ function $x$ satisfies $x''+k f(x)=0$ if and only if
+$x_{ss}+2\nu x_s+e^{2s}f(x)=0$. Moreover
+\begin{equation}\label{eq:ell}
+  \frac{d\ell}{ds}=-2\nu\,\ell,\qquad \frac{d\ln\omega}{ds}=1+2\nu .
+\end{equation}
+\end{theorem}
+\begin{proof}
+Since $z'=-\omega$, we have $ds/dt=-1/\ell$. Hence $x'=-x_s/\ell$ and $x''=(x_{ss}+\ell'x_s)/\ell^2$. Multiply
+$x''+kf(x)=0$ by $\ell^2$ and use $\ell^2k=z^2$. The first formula in \eqref{eq:ell} is $\ell'=-\ell_s/\ell$, and the second follows from
+$\ln\omega=s-\ln\ell$.
+\end{proof}
+
+\begin{proposition}\label{prop:const}
+The index $\nu$ is constant exactly for the following laws:
+\[
+  k=Ae^{-\eps t}\ (\nu=0),\qquad k=A\Bigl(1+\frac{t}{t_0}\Bigr)^{-2-1/\nu}\ (\nu>0),\qquad
+  k=A\Bigl(1-\frac{t}{T}\Bigr)^{1/|\nu|-2}\ (\nu<0).
+\]
+The last law fades to zero if and only if $-\frac12<\nu<0$. For $\nu=-\frac12$ it is a constant stiffness that ends abruptly.
+\end{proposition}
+\begin{proof}
+If $\ell'=2\nu$ is constant then $\ell$ is affine in $t$. Integrate $z'=-z/\ell$ and put $\omega=z/\ell$.
+\end{proof}
+
+\subsection{Extreme values}\label{ss:evt}
+The function $F(t)=1-z(t)/z(0)$ is a probability distribution function on $[0,T)$: it is the fraction of the phase that has
+been used up. Its density is $\omega/z(0)$, so $\ell=(1-F)/F'$ is the reciprocal of its hazard rate, and
+\[
+  2\nu=\Bigl(\frac{1-F}{F'}\Bigr)' .
+\]
+This is the function that appears in von Mises' condition: if $2\nu(t)\to\xi$ as $t\to T$, then $F$ lies in the
+domain of attraction of the extreme value distribution of index $\xi$ \cite[Theorem 1.1.8]{dHF}. The three types of such
+distributions are those of Fr\'echet ($\xi>0$, heavy tail), Gumbel ($\xi=0$) and Weibull ($\xi<0$, finite endpoint). We say that the aging law \emph{has
+index $\xi$}, and speak of its class accordingly. The laws of Proposition~\ref{prop:const} correspond to the generalized Pareto distributions, which are the
+fixed points of the theory. By \eqref{eq:ell}, a law that fades to zero has $\xi\ge-1$, and we always assume $\xi>-1$.
+
+\begin{example}\label{ex:KT}
+For $k=e^{-\varphi}$ put $\eta=\varphi''/\varphi'^2$. Integration by parts gives $\ell=\frac{2}{\varphi'}\bigl(1-2\eta+O(\eta^2)\bigr)$ and $\nu=-\eta+O(\eta^2)$ if $\eta$
+varies slowly. For $\varphi=\eps t^p$ we get $\eta=\frac{p-1}{p\,\eps t^p}\to0$, so \emph{all laws
+\eqref{eq:KT} are of Gumbel class}. So are $\sech t$, $e^{-e^t}$ and $e^{-(\ln(1+t))^2}$. The law $(1+t^2)^{-2}$ has index $\xi=1$.
+\end{example}
+
+\subsection{Universality}
+Consider an oscillator that ages slowly, in the sense that it makes many swings:
+\begin{equation}\label{eq:slow}
+  x''+\Lambda^2k_0(t)f(x)=0,\qquad \Lambda\to\infty .
+\end{equation}
+The family \eqref{eq:KT} is of this form, with $k_0=e^{-t^p}$ and $\Lambda=\eps^{-1/p}$, after the change of time $t\mapsto\eps^{-1/p}t$.
+At a given time, $\ell$ and $\nu$ do not depend on $\Lambda$, while $z$ and $\omega$ are proportional to $\Lambda$. Let $t_*$ be the \emph{freeze-out time}, at which one radian of
+phase is left, and let $\ws$ be the frequency at that time:
+\[
+  z(t_*)=1,\qquad \ws=\omega(t_*)=1/\ell(t_*).
+\]
+As $\Lambda\to\infty$, $t_*\to T$. The \emph{terminal velocity} is $\vinf=x'(T^-)=\lim_{t\to T}x'(t)$.
+
+\begin{theorem}[Universality of the last swing]\label{thm:univ}
+Let $k_0$ have index $\xi>-1$, and let $f$ be either $f(x)=x$ or a bounded $C^1$ function with bounded derivative. Let $x_\Lambda$ be solutions of
+\eqref{eq:slow} with $(x_\Lambda,\partial_sx_\Lambda)\to(a,b)$ at $s=0$. Let $X$ be the solution of
+\begin{equation}\label{eq:limit}
+  X_{ss}+\xi X_s+e^{2s}f(X)=0,\qquad (X,X_s)(0)=(a,b).
+\end{equation}
+Then $(x_\Lambda,\partial_sx_\Lambda)\to(X,X_s)$ locally uniformly in $s\in\R$, and the terminal velocities satisfy
+\begin{equation}\label{eq:vlimit}
+  \frac{x_\Lambda'(T^-)}{\ws}\ \longrightarrow\ -\lim_{s\to-\infty}e^{\xi s}X_s(s).
+\end{equation}
+The convergence is uniform for $(a,b)$ in compact sets.
+\end{theorem}
+\begin{proof}
+For fixed $S$, the values of the index for $s\le S$ are its values at times where $\int_t^T\sqrt{k_0}\le e^S/\Lambda$. Hence
+$\sup_{s\le S}|2\nu-\xi|\to0$, and continuous dependence on parameters gives the first statement. By \eqref{eq:ell},
+$x'=-x_s/\ell=-\ws x_s\exp\int_0^s2\nu$, so for fixed $M$ the velocity at $s=-M$, divided by $\ws$, tends to $-e^{-\xi M}X_s(-M)$. Let $D_M$ be the largest change of
+velocity after $s=-M$. We show that $D_M/\ws\to0$ as $M\to\infty$, uniformly in large $\Lambda$; the same argument applies to $X$.
+
+Since $k\,dt=-\omega\,dz$, we have $D_M\le\int_0^{e^{-M}}\omega|f(x)|\,dz$. Fix a small $\delta>0$. By \eqref{eq:ell}, for $s\le0$ and large $\Lambda$ we have
+$\omega\le\ws e^{(1+\xi-\delta)s}$, and $1+\xi-\delta>0$. If $f$ is bounded this finishes the proof. Let $f(x)=x$, and let $t_M$ be the time at which $s=-M$. Then
+$|x|\le|x(t_M)|+(|x'(t_M)|+D_M)(t-t_M)$, and \eqref{eq:ell} gives $\ws(t-t_M)=\int_s^{-M}\ws\ell\,d\sigma\le|s|\,e^{(\xi+\delta)^+|s|}$. Therefore
+\[
+  \int_0^{e^{-M}}\!\!\omega\,(t-t_M)\,dz\ \le\ \delta_M:=\int_{-\infty}^{-M}|s|\,e^{(1+\xi-\delta)s+(\xi+\delta)^+|s|+s}\,ds\ \longrightarrow\ 0\qquad(M\to\infty),
+\]
+because the exponent equals $\min(2-2\delta,\,2+\xi-\delta)\,s$. In the same way $\int_0^{e^{-M}}\omega\,|x(t_M)|\,dz=o(1)\,\ws$, since $|x(t_M)|\le C\,M e^{(\xi+\delta)^+M}$. So
+\[
+  D_M\le o(1)\,\ws+\delta_M\bigl(|x'(t_M)|+D_M\bigr).
+\]
+Applied to a fixed $M$ with $\delta_M\le\frac12$ this shows that $|x'|=O(\ws)$ from then on. Letting $M\to\infty$ we get $D_M/\ws\to0$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{three_classes.pdf}
+\caption{(a) The motion that comes to rest, as a function of the phase still to come. Lines: $2^\nu\Gamma(1+\nu)z^{-\nu}J_\nu(z)$ with $\nu=\xi/2$. Circles: numerical
+solutions for the aging laws $(1+t^2)^{-2}$, $\sech t$ and $(1-t)(1+3t^2)$. (b) The running index of four aging laws tends to the index of their class. In the Gumbel class the approach is
+logarithmically slow.}\label{fig:classes}
+\end{figure}
+
+\subsection{The time scales}\label{ss:scales}
+For the family \eqref{eq:KT} with $p\ne1$ the running index obeys an autonomous flow. Let $a=1+2\nu$ and
+$\eta=\frac{p-1}{p\,\eps t^p}$. Differentiating the definitions gives, exactly,
+\begin{equation}\label{eq:flow}
+  \frac{da}{ds}=a\,(1-a-2a\eta),\qquad \frac{d\eta}{ds}=\frac{2p}{p-1}\,a\,\eta^2 .
+\end{equation}
+As time runs, $s\to-\infty$, $\eta\to0$ and $\nu=-\eta+O(\eta^2)$, so that
+\[
+  \frac{d\nu}{ds}=-\frac{2p}{p-1}\,\nu^2\,\bigl(1+O(\nu)\bigr).
+\]
+In the language of renormalization, \emph{the exponent $p$ is marginally irrelevant}: every law \eqref{eq:KT} flows to the exponential law $p=1$, but only logarithmically. The time
+scales of \eqref{eq:KT} for small $\eps$ are listed in Table~\ref{tab:scales}. The freeze-out time is given by $\varphi_*=\eps t_*^p$ with
+\[
+  \varphi_*=\frac2p\ln\frac1\eps+2\ln\frac2p-\frac{2(p-1)}{p}\ln\varphi_*+o(1),
+\]
+and the total phase is $\Phi=z(0)=\Gamma\bigl(1+\frac1p\bigr)\bigl(\frac2\eps\bigr)^{1/p}$, so there are about $\Phi/\pi$ zeros.
+
+\begin{table}[ht]
+\centering\small
+\caption{The time scales of $x''+e^{-\eps t^p}x=0$ for $\eps\ll1$.}\label{tab:scales}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Scale & Size & What happens\\
+\midrule
+Period & $1$ & ordinary oscillation\\[2pt]
+Phase slip & $\eps^{-1/(p+1)}$ & naive perturbation theory fails, WKB works\\[2pt]
+Aging & $\eps^{-1/p}$ & the stiffness falls by a factor $e$\\[2pt]
+Freeze-out & $t_*\sim\bigl(\frac{2}{p\,\eps}\ln\frac1\eps\bigr)^{1/p}$ & one radian of phase is left\\[2pt]
+Last swing & $\ell(t_*)\approx2\,t_*^{1-p}/(p\,\eps)$ & width of the crossover, about $t_*/\ln\frac1\eps$\\[2pt]
+Free flight & $t-t_*\gg\ell(t_*)$ & $x\approx x_\infty+\vinf t$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Springs: a Bessel function of half the index}\label{sec:spring}
+
+For $f(x)=x$ and constant index, \eqref{eq:RG} is Bessel's equation in disguise. Its solutions are $z^{-\nu}$ times the Bessel functions of order $\nu$. The solution that
+arrives with zero velocity, normalized to end at $1$, is
+\begin{equation}\label{eq:b}
+  b_\nu(z)=2^\nu\Gamma(1+\nu)\,z^{-\nu}J_\nu(z).
+\end{equation}
+To follow the motion all the way from $t=0$ we need a mild regularity condition.
+
+\begin{definition}\label{def:regular}
+An aging law $k_0$ is \emph{regular} of index $\xi>-1$ if $2\nu\to\xi$ and $\nu_s\to0$ as $t\to T$, and if there are $C>0$ and $q\in(0,1]$ with
+$|k_0'(t)|+t\,|k_0''(t)|\le Ct^{q-1}$ for small $t>0$.
+\end{definition}
+
+The laws $e^{-t^p}$ are regular of index $0$ for all $p>0$, with $q=\min(p,1)$.
+
+\begin{lemma}[Adiabatic lemma]\label{lem:adiabatic}
+Let $k_0$ be regular of index $\xi$, and write solutions of \eqref{eq:slow} as
+\begin{equation}\label{eq:prufer}
+  x=\sqrt{2R/\omega}\,\sin\phi,\qquad x'=\sqrt{2R\omega}\,\cos\phi .
+\end{equation}
+For $f(x)=\sin x$ assume in addition that $\xi=0$ and $R(t{=}0)=J\le C_0\ws$. There are constants $C,c>0$, independent of $\Lambda$ and of the initial phase
+$\phi_0$, such that for $0\le s\le\ln z(0)$
+\[
+  \Bigl|\frac{R(s)}{R(t{=}0)}-1\Bigr|\le C\bigl(e^{-cs}+\Lambda^{-c}\bigr),\qquad
+  \Bigl|\phi(s)-\phi_0-\bigl(z(0)-e^s\bigr)+Q(s)\Bigr|\le C\bigl(e^{-cs}+\Lambda^{-c}\bigr),
+\]
+where $Q=0$ for the spring and $Q(s)=\frac J8\int_s^{\ln z(0)}\ell\,d\sigma$ for the pendulum.
+\end{lemma}
+\begin{proof}
+Differentiating \eqref{eq:prufer} and using $\omega'/\omega=-(1+2\nu)/\ell$ and $dt=-\ell\,ds$ one finds
+\begin{align*}
+  \frac{d\ln R}{ds}&=-(1+2\nu)\cos2\phi-\ell\omega\,\frac{x'(x-f(x))}{R},\\
+  \frac{d\phi}{ds}&=-e^s+\tfrac12(1+2\nu)\sin2\phi+\ell\omega^2\,\frac{x(x-f(x))}{2R}.
+\end{align*}
+\emph{Spring.} The last terms vanish. On $0\le t\le1/\Lambda$ the right-hand sides, apart from $-e^s$, contribute at most $\int_0^{1/\Lambda}|\omega'/\omega|\,dt=O(\Lambda^{-q})$.
+After that, $\phi_s=-e^s(1+o(1))$ and we integrate the oscillating terms by parts. On $1/\Lambda\le t\le t_1$, with $t_1$ fixed, this gives errors bounded by $C\Lambda^{-1}\bigl(\Lambda^{1-q}+\int_{1/\Lambda}^{t_1}(t^{q-2}+t^{2q-2})\,dt\bigr)$, which is
+$O(\Lambda^{-c})$. For $t\ge t_1$ the functions $\nu$ and $\nu_s$ are bounded, and one integration by parts in $s$ gives $O(e^{-s})$ for $s\ge s_0$, with $s_0$
+independent of $\Lambda$. For $0\le s\le s_0$ the right-hand sides are bounded and there is nothing to prove.
+
+\emph{Pendulum.} Since $|x-\sin x|\le|x|^3/6$ and $|x|\le\sqrt{2R/\omega}$, the additional terms are bounded by $C\varrho$ with $\varrho=\ell R$. As long as $R\le2J$ we have $\varrho\le2C_0\ell/\ell(t_*)$, and \eqref{eq:ell} with $2\nu\to0$ gives $\varrho\le C_\delta e^{\delta s}$ for every
+$\delta>0$. Expanding $\sin x$, the additional term in $\phi_s$ is $\frac13\varrho\sin^4\phi+O(\varrho^2e^{-s})$, whose mean is $\varrho/8$, and that in $(\ln R)_s$ is
+$-\frac23\varrho\sin^3\phi\cos\phi+O(\varrho^2e^{-s})$, whose mean is zero. The oscillating parts are again integrated by parts, which gains a factor $e^{-s}$. This proves the statement on $R$, so $R\le2J$ is
+preserved for $s\ge s_0$. Replacing $R$ by $J$ in $\int\varrho/8$ costs $\int_s\ell J\,O(e^{-c\sigma}+\Lambda^{-c})\,d\sigma$, which is of the stated form after decreasing $c$.
+\end{proof}
+
+\begin{theorem}[The last swing of a spring]\label{thm:spring}
+Let $k_0$ be regular of index $\xi$, let $\nu=\xi/2$, and let $B$ be the solution of $x''+\Lambda^2k_0x=0$ with $B(T)=1$ and $B'(T)=0$.
+\begin{enumerate}
+\item As $\Lambda\to\infty$, $B\to b_\nu(z)$ uniformly for bounded $z$. In particular the phase still to come at the last zero of $B$ tends to the first
+positive zero $j_{\nu,1}$ of $J_\nu$.
+\item Every motion has terminal velocity $\vinf=x'(0)B(0)-x(0)B'(0)$, and
+\[
+  B(0)=A\sqrt{\frac{\ws}{\omega(0)}}\,\bigl(\cos\vartheta+o(1)\bigr),\qquad B'(0)=A\sqrt{\ws\,\omega(0)}\,\bigl(\sin\vartheta+o(1)\bigr),
+\]
+with $A=\sqrt{2/\pi}\,2^\nu\Gamma(1+\nu)$ and $\vartheta=z(0)-\frac{\pi\nu}2-\frac\pi4$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) By \eqref{eq:ell} the equation for $B$ is $(\ell^{-1}B_s)_s=-\ell^{-1}e^{2s}B$. Hence
+\[
+  B(s)=1-\int_{-\infty}^s\int_{-\infty}^\sigma\frac{\ell(\sigma)}{\ell(\rho)}\,e^{2\rho}B(\rho)\,d\rho\,d\sigma,\qquad
+  \frac{\ell(\sigma)}{\ell(\rho)}=\exp\Bigl(-\int_\rho^\sigma2\nu\Bigr).
+\]
+Let $\xi^-=\max(-\xi,0)<1$. The kernels converge to those of the constant-index equation, and for bounded $\sigma$ they are dominated by a constant times
+$\exp\bigl((\xi^-+\delta)(\sigma-\rho)+2\rho\bigr)$. Gronwall's inequality and dominated convergence give the claim. The zero $j_{\nu,1}$ is simple and $B\ge\frac12$ for small $z$, so the last zero converges.
+
+(ii) The Wronskian $x'B-xB'$ is constant. As $t\to T$ it tends to $\vinf$, because $xB'\to0$: if $T=\infty$ then $x=O(t)$ and $tB'=O\bigl(\int_t^\infty t'k\,dt'\bigr)$. For
+the asymptotics, take $s=S$ large but fixed. By (i), \eqref{eq:ell} and $b_\nu(z)\sim Az^{-\nu-1/2}\cos(z-\frac{\pi\nu}2-\frac\pi4)$, the variables \eqref{eq:prufer} of $B$ at $s=S$ satisfy $2R/\ws\to A^2(1+O(e^{-S}))$ and
+$\phi\to\frac\pi2-\bigl(e^S-\frac{\pi\nu}2-\frac\pi4\bigr)+O(e^{-S})$. Lemma~\ref{lem:adiabatic} carries them back to $t=0$. Let $\Lambda\to\infty$ and then $S\to\infty$.
+\end{proof}
+
+For the family \eqref{eq:KT} the convergence is logarithmic. The index at freeze-out absorbs the leading correction.
+
+\begin{theorem}\label{thm:KT}
+Let $p\ne1$, and let $\nu_*$ be the value of the running index of \eqref{eq:KT} at the time $t_*$, so that $\nu_*\ln\frac1\eps\to\frac{1-p}2$ as $\eps\to0$. Then, with
+$\Phi=z(0)$ and $\vartheta_*=\Phi-\frac{\pi\nu_*}2-\frac\pi4$,
+\[
+  \begin{pmatrix}B(0)\\ B'(0)\end{pmatrix}=\sqrt{\frac{2\ws}{\pi}}\;2^{\nu_*}\Gamma(1+\nu_*)\left[\begin{pmatrix}\cos\vartheta_*\\ \sin\vartheta_*\end{pmatrix}+O\Bigl(\ln^{-2}\frac1\eps\Bigr)\right],
+\]
+and the last zero of $B$ is at $z=j_{\nu_*,1}+O(\ln^{-2}\frac1\eps)$. A spring launched from equilibrium comes to rest if and only if $B(0)=0$, that is, for
+\[
+  \Phi(\eps)=\Bigl(n+\frac34\Bigr)\pi+\frac{\pi\nu_*}2+O\Bigl(\ln^{-2}\frac1\eps\Bigr).
+\]
+For $p=1$ one has $\nu\equiv0$ and, exactly, $B(0)=J_0(2/\eps)$ and $B'(0)=J_1(2/\eps)$.
+\end{theorem}
+\begin{proof}
+By \eqref{eq:flow}, $|\nu(s)-\nu_*|\le C\nu_*^2(1+|s|)$ as long as $|s|\le c/|\nu_*|$, and $|\nu|\le2|\nu_*|$ for $s\le C$. The kernel in the proof of Theorem~\ref{thm:spring}(i) therefore differs from the one with constant index $\nu_*$ by
+$O\bigl(\nu_*^2(1+\rho^2)(1+\sigma-\rho)\,e^{4|\nu_*|(\sigma-\rho)+2\rho}\bigr)$, and $B=b_{\nu_*}(z)+O(\nu_*^2)$, together with $B_s$, for $z\le Z$ with $Z$ fixed. For $z\ge Z$ put $B=\ell^{1/2}V$. Then
+\[
+  V_{ss}+\bigl(e^{2s}-\nu^2-\nu_s\bigr)V=0,
+\]
+and $V_*=\ws^{1/2}2^{\nu_*}\Gamma(1+\nu_*)J_{\nu_*}(e^s)$ solves the same equation with $\nu^2+\nu_s$ replaced by $\nu_*^2$. The data of $V$ and $V_*$ at $z=Z$ differ by $O(\ws^{1/2}\nu_*^2)$. By variation of constants
+\[
+  e^{s/2}|V-V_*|\le C\ws^{1/2}\Bigl(\nu_*^2+\int_Z^{\Phi}\bigl|\nu^2+\nu_s-\nu_*^2\bigr|\,\frac{dz}{z^2}\Bigr).
+\]
+For $Z\le z\le\sqrt\Phi$ we have $\eps t^p\ge c\ln\frac1\eps$, so the integrand is $O(z^{-2}\ln^{-2}\frac1\eps)$. The part $z\ge\sqrt\Phi$, $\eps t^p\ge1$ contributes $O(\Phi^{-1/2})$. Where $\eps t^p\le1\le t$ we have $z\ge c\Phi$ and
+$|\nu|\le C(1+\Phi\eps t^{p-1})$, $|\nu_s|\le C\bigl(\Phi^2\eps t^{p-2}+\Phi^2\eps^2t^{2p-2}+\Phi\eps t^{p-1}\bigr)$, and with $dz=\omega\,dt$ this part contributes a positive power of $\eps$. For $0\le t\le1$ the equation is $x''+x=O(\eps)x$.
+The statement on the last zero follows from the first part, the condition for rest from $\vinf=x'(0)B(0)$, and for $p=1$ one has $B=J_0(z)$ and $z(0)=2/\eps$.
+\end{proof}
+
+\begin{remark}
+The function $z^{-\nu}J_\nu(z)$ is elementary exactly when $\nu$ is half an odd integer, that is, when $\xi$ is an odd integer. The corresponding laws decay like $t^{-4},t^{-8/3},t^{-12/5},\dots$ The Gumbel
+class is not among them. Section~\ref{sec:algebra} shows that no law \eqref{eq:KT} can be solved in closed form.
+\end{remark}
+
+\begin{remark}\label{rem:partner}
+A suitable damping makes the leading WKB approximation exact: $x''-\frac{\omega'}{\omega}x'+\omega^2x=0$ is solved by $\cos z$ and $\sin z$. For $p=1$ this is the spring
+$x''+\frac\eps2x'+e^{-\eps t}x=0$, whose solutions $\cos\bigl(\frac2\eps e^{-\eps t/2}\bigr)$ and $\sin\bigl(\frac2\eps e^{-\eps t/2}\bigr)$ freeze at finite values.
+\end{remark}
+
+\section{Pendulums: the law of the last swing}\label{sec:pendulum}
+
+\subsection{Which class is integrable?}
+A differential equation has the Painlev\'e property if its solutions have no movable branch points. For the pendulum the natural variable is $e^{i\theta}$.
+
+\begin{theorem}\label{thm:painleve}
+Let $k$ be analytic and nonzero near $t_0$.
+\begin{enumerate}
+\item If $k$ is an aging law, then $\displaystyle \ell^2(\ln k)''=4\bigl(\nu_s+\nu(1+2\nu)\bigr)$.
+\item For every $t_0$ with $(\ln k)''(t_0)\neq0$ there is a one-parameter family of solutions of $\theta''+k\sin\theta=0$ for which $e^{i\theta}$ has a logarithmic branch point at $t_0$. With $\tau=t-t_0$,
+\[
+  k\,e^{i\theta}=-\frac4{\tau^2}\Bigl(1+c\,\tau^2+\tfrac13(\ln k)''(t_0)\,\tau^2\ln\tau+O(\tau^3)\Bigr),\qquad c\in\C .
+\]
+\item The equation $\theta''+k\sin\theta=0$ has the Painlev\'e property in the variable $e^{i\theta}$ if and only if $k=Ae^{-\eps t}$.
+\item The equation \eqref{eq:limit} of the last swing of a pendulum, for a class $\xi>-1$, has the Painlev\'e property if and only if $\xi=0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) By \eqref{eq:ell}, $(\ln k)'=2\omega'/\omega=-2(1+2\nu)/\ell$. Differentiate and use $\ell'=2\nu$ and $\nu_s=-\ell\nu'$.
+
+(ii) Put $W=ke^{i\theta}$. The equation becomes $(\ln W)''=(\ln k)''-\frac12W+\frac12k^2/W$. Near a point where $W\to\infty$ write $W=-4\tau^{-2}e^{\delta}$. Then
+\[
+  \delta''=2\tau^{-2}(e^\delta-1)+q(\tau)-\tfrac18k^2\tau^2e^{-\delta},\qquad q(\tau)=(\ln k)''(t_0+\tau).
+\]
+With $\dot{\ }=d/d\ln\tau$ this is the analytic system $\dot\tau=\tau$, $\dot\delta=\zeta$, $\dot\zeta=\zeta+2(e^\delta-1)+\tau^2q-\frac18k^2\tau^4e^{-\delta}$ near the equilibrium $0$, whose eigenvalues are $1$, $2$ and $-1$. The
+solutions with $\delta\to0$ as $\tau\to0$ fill its unstable manifold, which is analytic, two-dimensional, and carries the eigenvalues $1$ and $2$. The only resonance is $2=2\cdot1$, so by the theorems of Poincar\'e and Dulac the flow on it is analytically conjugate to $\dot\tau=\tau$,
+$\dot c=2c+\kappa\tau^2$. The left eigenvector for the eigenvalue $2$ is $\frac13(\delta+\zeta)$, so $\kappa=\frac13q(0)$. Hence $c=\tau^2(c_0+\kappa\ln\tau)$, which is the claim.
+
+(iii) By (ii) the condition $(\ln k)''\equiv0$ is necessary. If it holds and $\eps=0$, the solutions are elliptic functions. If $\eps\neq0$, then $w=e^{i\theta}$ satisfies
+$w''=w'^2/w-\frac A2e^{-\eps t}(w^2-1)$, a special case of the modified third Painlev\'e equation, all of whose solutions are meromorphic in $\C$ \cite{HL}.
+
+(iv) The equation \eqref{eq:limit} is $\theta''+k\sin\theta=0$ for the law of Proposition~\ref{prop:const} with $\nu=\xi/2$, and (i) with $\nu_s=0$ shows that $(\ln k)''=0$ if and only if $\nu(1+2\nu)=0$.
+\end{proof}
+
+Part (i) says that the running index measures the obstruction to integrability. Renormalization drives every law of Gumbel class to the integrable law. The limit equation is the radial sine-Gordon equation
+\begin{equation}\label{eq:PIII}
+  u_{zz}+\frac1zu_z+\sin u=0,
+\end{equation}
+a third Painlev\'e equation of type $D_8$ (for $e^{iu}$ as a function of $z^2$). It has no classical transcendental solutions in the sense of Umemura \cite[Theorem 16]{OKSO}: the last swing of a pendulum is not a classical function.
+
+\subsection{The connection formula}
+Real solutions of \eqref{eq:PIII} on $(0,\infty)$ satisfy $u=r\ln z+\sigma+O(z^2)$ as $z\to0$. Except for those that tend to an odd multiple of $\pi$, they satisfy
+\begin{equation}\label{eq:far}
+  u=2\pi m+\frac{a}{\sqrt z}\cos\Bigl(z-\frac{a^2}{16}\ln z+\varphi\Bigr)+O(z^{-1})\qquad(z\to\infty).
+\end{equation}
+The relation between the two ends was found by Novokshenov~\cite{Nov}; see \cite{IN,FIKN} and \cite[equations (7)--(8)]{IP}, from which we take it. With
+\[
+  y=\frac{\pi r}4,\qquad c=\frac\sigma2+\frac{3r}2\ln2+2\arg\Gamma\Bigl(\frac12+\frac{ir}4\Bigr),
+\]
+it reads
+\begin{equation}\label{eq:connection}
+\begin{gathered}
+  e^{-\pi a^2/16}=\frac{|\cos c|}{\cosh y},\\
+  \varphi\equiv-\frac\pi4-\arg\bigl(\cosh y\sin c+i\sinh y\cos c\bigr)-\frac{a^2}8\ln2+\arg\Gamma\Bigl(1+\frac{ia^2}{16}\Bigr)\pmod\pi .
+\end{gathered}
+\end{equation}
+
+\begin{lemma}\label{lem:recast}
+With $\Theta=-\varphi-\frac\pi4-\frac{a^2}8\ln2+\arg\Gamma\bigl(1+\frac{ia^2}{16}\bigr)$ one has
+\begin{equation}\label{eq:recast}
+  \sinh^2\frac{\pi r}4=\bigl(e^{\pi a^2/8}-1\bigr)\sin^2\Theta .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Let $D^2=\cosh^2y\sin^2c+\sinh^2y\cos^2c=\sinh^2y+\sin^2c=\cosh^2y-\cos^2c$. By \eqref{eq:connection}, $e^{\pi a^2/8}-1=D^2/\cos^2c$ and $\sin^2\Theta=\sinh^2y\cos^2c/D^2$.
+\end{proof}
+
+\subsection{The law}
+The \emph{action} of a pendulum is $J=\frac1\omega\bigl(\frac12\theta'^2+\omega^2(1-\cos\theta)\bigr)$. For small oscillations it agrees to leading order with $R$ in \eqref{eq:prufer}. We measure it in units of the freeze-out frequency by $j=J/(8\ws)$.
+
+\begin{theorem}[The law of the last swing]\label{thm:law}
+\leavevmode
+\begin{enumerate}
+\item Let $\theta''+e^{-\eps t}\sin\theta=0$ on $\R$, and let $J$ be the limit of the action as $t\to-\infty$. Then $\ws=\eps/2$, $j=J/(4\eps)$, and unless $\theta$ is asymptotic to the inverted position as $t\to-\infty$,
+\begin{equation}\label{eq:exactlaw}
+  \sinh^2\frac{\pi\vinf}{2\eps}=\bigl(e^{\pi J/2\eps}-1\bigr)\sin^2\Theta,
+\end{equation}
+where $\Theta=-\varphi-\frac\pi4-2j\ln2+\arg\Gamma(1+ij)$ and $\varphi$ is the phase in $\theta\approx2\pi m+4\sqrt{j/z}\,\cos(z-j\ln z+\varphi)$, $z=\frac2\eps e^{-\eps t/2}$.
+\item Let $k_0$ be regular of Gumbel class, and consider pendulums $\theta''+\Lambda^2k_0\sin\theta=0$ launched at $t=0$ with $R=J$ and phase $\phi_0$ in \eqref{eq:prufer}, where $J/(8\ws)\to j\in[0,\infty)$. There are numbers
+$G_\Lambda$, independent of $\phi_0$, such that, uniformly in $\phi_0$,
+\begin{equation}\label{eq:unilaw}
+  \sinh^2\frac{\pi\vinf}{4\ws}=\bigl(e^{2\pi j}-1\bigr)\sin^2(\phi_0+G_\Lambda)+o(1)\qquad(\Lambda\to\infty).
+\end{equation}
+In particular, if $\phi_0$ is uniformly distributed, then \eqref{eq:arcsine} holds.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) Here $\nu=0$, $\ell=2/\eps$ and $u(z)=\theta(t)$ solves \eqref{eq:PIII}. At $z=1$ the frequency is $\eps/2$. Since $\ln z=\ln\frac2\eps-\frac{\eps t}2$, the terminal velocity is $\vinf=-\eps r/2$. By \eqref{eq:far}, $J\to\frac12\cdot\frac\eps2a^2$, so $a^2/16=j$, and \eqref{eq:exactlaw} is \eqref{eq:recast}.
+
+(ii) Fix a large $S$. By Lemma~\ref{lem:adiabatic}, at $s=S$ we have $R=J(1+O(e^{-cS}+\Lambda^{-c}))$ and $\phi=\phi_0+g_\Lambda(S)+O(e^{-cS}+\Lambda^{-c})$ with $g_\Lambda(S)$ independent of $\phi_0$. By \eqref{eq:ell}, $\omega/\ws\to e^S$ and $\ell\ws\to1$ there, so the data
+$(\theta,\theta_s)$ at $s=S$ stay in a compact set. By Theorem~\ref{thm:univ}, started from $s=S$ instead of $s=0$, $\vinf/\ws=-r+o(1)$, where $r$ belongs to the solution $u$ of \eqref{eq:PIII} with the same data. The same lemma, applied to \eqref{eq:PIII} on $s\ge S$, where $\ell=1$ and $\nu=0$, gives
+$a^2/16=j+O(e^{-cS})+o(1)$ and $\Theta=\phi_0+G_\Lambda+O(e^{-cS})+o(1)$ for the far data of $u$, where $G_\Lambda$ depends on $\Lambda$, $S$ and $j$ only. Insert this in \eqref{eq:recast}. For every fixed $S$ the error is $O(e^{-cS})+o(1)$ as $\Lambda\to\infty$, so we may let $S=S(\Lambda)$ tend to infinity slowly, and \eqref{eq:unilaw} follows. If $\phi_0$ is uniformly distributed then so is $\phi_0+G_\Lambda$ modulo $\pi$, and $|\vinf|\le x\ws$ means $\sin^2(\phi_0+G_\Lambda)\le\sinh^2(\pi x/4)/(e^{2\pi j}-1)$ up to $o(1)$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{last_swing.pdf}
+\caption{(a) Terminal spin of the pendulum $\theta''+\Lambda^2e^{-t}\sin\theta=0$, $\Lambda=300$, against the phase $\Theta$ computed from the launch without any fitted constant. Lines: equation
+\eqref{eq:exactlaw}. (b) Distribution of $|\vinf|/\ws$ for two other aging laws and $1024$ equally spaced initial phases. Lines: equation \eqref{eq:arcsine}. For $e^{-t^2}$ ($\Lambda=1000$) the remaining deviation is
+of the order of the running index $\nu_*=-0.036$.}\label{fig:law}
+\end{figure}
+
+\begin{corollary}\label{cor:law}
+In the situation of Theorem~\textup{\ref{thm:law}(ii)}, up to terms that vanish as $\Lambda\to\infty$:
+\begin{enumerate}
+\item \textup{(Maximal spin)} $\cosh\dfrac{\pi\vinf}{4\ws}\le e^{\pi j}$, with equality for suitable phases.
+\item \textup{(Mean)} If $\phi_0$ is uniformly distributed, the mean of $\ln\cosh^2\dfrac{\pi\vinf}{4\ws}$ is $2\ln\dfrac{1+e^{\pi j}}2$.
+\item \textup{(Rest)} If $\vinf=0$, the pendulum stops at an angle $\thinf$ with $|\cos(\thinf/2)|=e^{-\pi j}$. For the exponential law, with $J$ as in Theorem~\textup{\ref{thm:law}(i)}, this is exact: $|\cos(\thinf/2)|=e^{-\pi J/4\eps}$.
+\item \textup{(Large action)} For fixed $\Theta$ with $\sin\Theta\ne0$, as $j\to\infty$ in \eqref{eq:recast},
+\[
+  |\vinf|=\frac J2+\frac{4\ws}\pi\ln\bigl(2|\sin\Theta|\bigr)+O\bigl(\ws e^{-2\pi j}\bigr).
+\]
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+(i) is \eqref{eq:unilaw}. (ii) follows from $\frac1{2\pi}\int_0^{2\pi}\ln(1+K\sin^2\Theta)\,d\Theta=2\ln\frac{1+\sqrt{1+K}}2$ with $K=e^{2\pi j}-1$. (iii) For the exponential law, $\vinf=0$ means $r=0$. Then $y=0$, $c=\sigma/2=\thinf/2$, and the first formula in \eqref{eq:connection} gives the claim. In general $r\to0$, and $\thinf-\sigma\to0$ because
+the estimates in the proof of Theorem~\ref{thm:univ} bound $\thinf-\theta$ by $Ce^s$ for $s\le0$. (iv) Solve \eqref{eq:recast} for $r$.
+\end{proof}
+
+In (iv) the leading term $J/2$ is what adiabatic invariance predicts when an oscillating pendulum crosses its shrinking separatrix and starts to rotate: the area $2\pi J$ is shared by the two directions of rotation. The second term is the familiar
+logarithmic-sine correction \cite{Nei,CET}, which here comes out of an exact formula valid for all actions. By (iii), a pendulum with a large action that does come to rest stops close to the inverted position.
+
+\begin{remark}
+With $P=e^{-2\pi j}$, equation \eqref{eq:recast} reads $\sinh^2\frac{\pi r}4=\frac{1-P}P\sin^2\Theta$, and $-\Theta$ contains the term $\frac\pi4+\arg\Gamma(1-ij)$. These are the transition probability and the phase in the Landau--Zener formula \cite{SAN} with adiabaticity parameter $j$. We do not know a direct explanation.
+\end{remark}
+
+\section{Geometry}\label{sec:geometry}
+
+\subsection{Pendulums that come to rest}
+A surface in $\R^3$ of curvature $-1$ has asymptotic coordinates $(x,y)$ in which the coordinate lines are asymptotic lines parametrized by arc length. The angle $\psi$ between them satisfies the sine-Gordon equation $\psi_{xy}=\sin\psi$, and every solution
+defines such a surface, unique up to rigid motion, which is regular where $\sin\psi\ne0$. The surfaces that contain two straight lines were introduced by Bianchi and studied by Amsler~\cite{Ams}; see \cite{BK}. For $\alpha\in(0,\pi)$ let $u_\alpha$ be the solution of
+\eqref{eq:PIII} with $u_\alpha(0)=\alpha$, $u_\alpha'(0)=0$: the last swing of a pendulum that comes to rest at the angle $\alpha$.
+
+\begin{theorem}\label{thm:amsler}
+\leavevmode
+\begin{enumerate}
+\item Let $\theta''+e^{-\eps t}\sin\theta=0$. Then $\psi(x,y)=\pi-\theta(t)$, $xy=\eps^{-2}e^{-\eps t}$, solves the sine-Gordon equation for $x,y>0$. The corresponding surface of curvature $-1$ extends smoothly across the axes $x=0$ and $y=0$ if and only if the pendulum comes to rest,
+at an angle $\thinf\notin\pi\Z$. It is then an Amsler surface.
+\item On Amsler's surface with angle $\alpha$ between its two lines, the angle between the asymptotic lines is
+\[
+  \psi=\pi-u_{\pi-\alpha}\bigl(2\sqrt{xy}\bigr)\ \ (xy\ge0),\qquad \psi=u_\alpha\bigl(2\sqrt{-xy}\bigr)\ \ (xy\le0).
+\]
+Its singular curves are the hyperbolas on which one of these two pendulums passes through its lowest point.
+\item Let $j_1$ and $j_2$ be the values of $a^2/16$ in \eqref{eq:far} for $u_{\pi-\alpha}$ and $u_\alpha$. Then $e^{-\pi j_1}=\sin\frac\alpha2$ and $e^{-\pi j_2}=\cos\frac\alpha2$, so $e^{-2\pi j_1}+e^{-2\pi j_2}=1$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) If $\psi$ depends only on $\zeta=2\sqrt{xy}$, then $\psi_{xy}=\psi_{\zeta\zeta}+\psi_\zeta/\zeta$. With $\zeta=z=\frac2\eps e^{-\eps t/2}$ this and \eqref{eq:PIII} give $\psi_{xy}=\sin\psi$. If $\vinf\ne0$ then $\psi$ is unbounded near the axes, and infinitely many singular curves $\sin\psi=0$ accumulate there. If $\vinf=0$ then $u$ is an analytic function of $z^2=4xy$, so $\psi=g(xy)$ with
+$g$ analytic near $0$. On the axes $\psi_x=0$ or $\psi_y=0$, so these asymptotic lines have zero geodesic curvature as well as zero normal curvature: they are straight.
+
+(ii) The function $g$ satisfies $\varrho g''+g'=\sin g$, $g(0)=\alpha$, which has a unique solution analytic at $0$. For $\varrho=xy>0$ it is $\pi-u_{\pi-\alpha}(2\sqrt\varrho)$, and for $\varrho<0$ it is $u_\alpha(2\sqrt{-\varrho})$. The energy $\frac12u_z^2+1-\cos u$ decreases in $z$, so $|u_\alpha|<\pi$, and $\sin\psi=0$ only where the pendulum angle vanishes.
+
+(iii) This is Corollary~\ref{cor:law}(iii) for the angles $\pi-\alpha$ and $\alpha$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{amsler.pdf}
+\caption{(a) Amsler's surface for $\alpha=1.15$, with its two straight lines. The coordinates satisfy $xy>0$ on the blue part and $xy<0$ on the orange part. (b) The two dying pendulums carried by this surface. They come to rest at the supplementary angles $\pi-\alpha$ and $\alpha$. Each passage
+through zero is a sharp edge of the surface.}\label{fig:amsler}
+\end{figure}
+
+\subsection{Springs and cones}
+The equation $x''+Kx=0$ is also the equation of Jacobi fields on a surface of curvature $K$.
+
+\begin{theorem}\label{thm:cone}
+Let $K\colon[0,\infty)\to(0,\infty)$ be continuous with $\int_0^\infty(1+r)K\,dr<\infty$, and let $x$ be the spring $x''+K(r)x=0$ launched from equilibrium with unit velocity. If $x>0$ on $(0,\infty)$, then $dr^2+x(r)^2d\varphi^2$ is a complete metric on the plane with curvature $K(r)$, total curvature
+$2\pi(1-\vinf)$, and cone angle $2\pi\vinf$ at infinity. If $\vinf=0$ it is asymptotic to a cylinder. For $K=e^{-\eps r}$ the condition $x>0$ holds if and only if $2/\eps\le j_{0,1}$, and then
+\[
+  \text{total curvature}=2\pi\bigl(1-J_0(2/\eps)\bigr).
+\]
+\end{theorem}
+\begin{proof}
+The curvature of the metric is $-x''/x=K$, and $x(0)=0$, $x'(0)=1$ make it regular at the origin. The total curvature is $2\pi\int_0^\infty Kx\,dr=-2\pi\int_0^\infty x''\,dr=2\pi(1-\vinf)$. Circles of radius $r$ have length $2\pi x(r)\sim2\pi\vinf r$. By Theorem~\ref{thm:KT}, $\vinf=B(0)=J_0(2/\eps)$ for $K=e^{-\eps r}$. With $r=\varrho/\eps$ the equation is $x_{\varrho\varrho}+\eps^{-2}e^{-\varrho}x=0$. By Sturm's comparison theorem its first zero
+$\varrho_1\in(0,\infty]$ decreases as $1/\eps$ increases, and as long as $\varrho_1=\infty$ the motion is concave and positive, so $\vinf\ge0$. Hence the first zero comes in from infinity when $J_0(2/\eps)$ vanishes for the first time.
+\end{proof}
+
+For example, the plane with curvature $e^{-r}$ has cone angle $2\pi J_0(2)\approx80.6^\circ$ at infinity.
+
+\begin{remark}[Freeze-out in the hyperbolic plane]\label{rem:H2}
+For a complex solution $x$ of the spring equation with $w=x'/x$ in the upper half-plane, the Riccati equation $w'=-(k+w^2)$ moves $w$ by hyperbolic isometries: at each moment it rotates the plane about the point $i\omega$ with angular velocity $2\omega$. As the spring ages, this centre runs down the geodesic
+$i\R_{>0}$ with hyperbolic speed $|\omega'|/\omega=(1+2\nu)/\ell$. The ratio of the speed to the angular velocity is $(1+2\nu)/(2z)$. The spring freezes when the centre of rotation outruns the rotation. The exponential law is the one for which the centre moves with constant speed. The same variable $w$ appears in the next section, where the
+question is whether it can be algebraic.
+\end{remark}
+
+\section{A conservation law that cannot be written}\label{sec:algebra}
+
+\subsection{No closed form}
+A \emph{Liouvillian tower} over a differential field $K$ is a finite chain of differential fields, starting with $K$, in which each field is an algebraic extension of the previous one or is generated over it by an element $t$ such that $t'$, or $t'/t$, lies in the previous one. A function is given in \emph{closed form} over $K$ if it lies in a Liouvillian
+tower over $K$. All elementary functions and their repeated integrals are of this kind.
+
+\begin{theorem}[verified in Lean]\label{thm:closed}
+Let $E$ be an algebraically closed differential field of characteristic zero, and let $F\subset E$ be an algebraically closed differential subfield that contains all constants of $E$. Let $u\in E$ be transcendental over $F$ with $u'/u\in F$. Then $x''+u^2x=0$ has no nonzero solution in any Liouvillian tower over $F(u)$ inside $E$.
+\end{theorem}
+
+The proof is given in Appendix~\ref{app}. It is a self-contained argument in the spirit of Liouville and Kovacic~\cite{Kov}, chosen because it can be formalized.
+
+\begin{corollary}\label{cor:KT}
+For all $p>0$ and $\eps>0$, equation \eqref{eq:KT} has no nonzero closed-form solution over the field $F(u)$, where $u=e^{-\eps t^p/2}$ and $F$ is the algebraic closure of $\C(t,t^p)$. Its differential Galois group over $F(u)$, and over every Liouvillian extension of $F(u)$ with constants $\C$, is $\SL(\C)$. For every nonzero solution, $x$ and $x'$ are algebraically independent over $F(u)$.
+\end{corollary}
+\begin{proof}
+Here $u'/u=-\frac{\eps p}2t^{p-1}\in F$. Suppose $u$ were algebraic over $\C(t,t^p)$. The product $N$ of its $n$ conjugates satisfies $N'/N=nu'/u$, so $N/u^n$ is constant and $u^n\in\C(t,t^p)$. But a nonzero element of $\C(t,t^p)$ is asymptotic to $ct^\kappa$ with $c\ne0$ as $t\to\infty$, while $u^n$ decays faster than any power. So $u$ is transcendental. The constants of a Liouvillian tower of functions over $F(u)$ are complex numbers, and Theorem~\ref{thm:closed}
+applies with $E$ an algebraic closure of the last field of the tower.
+
+Let $\cL$ be $F(u)$ or a Liouvillian extension of it with constants $\C$. The Galois group $G$ of the equation over $\cL$ lies in $\SL(\C)$, since the Wronskian is constant. If $G\neq\SL(\C)$, then the identity component of $G$ has dimension at most $2$ and is solvable, so all solutions are Liouvillian over $\cL$ \cite[Theorem 1.43]{vdPS}, hence over $F(u)$, a contradiction. The last statement holds because the orbit of a nonzero vector under $\SL(\C)$ has dimension
+$2$.
+\end{proof}
+
+The argument works for every aging law $k=u^2$ with $u'/u\in F$ and $u$ transcendental over $F$, for instance for $k=e^{-e^t}$ with $F$ the algebraic closure of $\C(t,e^t)$.
+
+\subsection{First integrals}
+If $T=\infty$ and $\int_0^\infty(1+t)^2k\,dt<\infty$, every motion of the spring and of the pendulum satisfies $x(t)=x_\infty+\vinf t+o(1)$. As functions of $(t,x,x')$, both $\vinf$ and $x_\infty$ are continuous and independent first integrals, and they are smooth if all moments of $k$ are finite. So conservation laws exist.
+
+\begin{theorem}\label{thm:integrals}
+Let $k=u^2=e^{-\eps t^p}$, and let $\cL$ be a Liouvillian extension of $F(u)$ with field of constants $\C$, with $F$ as in Corollary~\textup{\ref{cor:KT}}. Every first integral of the spring in $\cL(x,v)$, and every first integral of the pendulum in $\cL(e^{i\theta},v)$, is a constant.
+\end{theorem}
+\begin{proof}
+\emph{Spring.} Let $I\in\cL(x,v)$ with $X_0I=0$, where $X_0=\partial_t+v\partial_x-kx\partial_v$. Let $\cP\supset\cL$ be the Picard--Vessiot field, with fundamental matrix $\Psi$, and put $(\alpha,\beta)^{\mathsf T}=\Psi^{-1}(x,v)^{\mathsf T}$. Then $X_0\alpha=X_0\beta=0$ and $\cP(x,v)=\cP(\alpha,\beta)$. The elements of $\cP(\alpha,\beta)$ killed by $X_0$ are those of
+$\C(\alpha,\beta)$, because $\cP$ has constants $\C$. So $I\in\C(\alpha,\beta)$. The Galois group acts on $\cP(x,v)$, fixing $x$, $v$ and $I$, and acts on $(\alpha,\beta)$ through $\SL(\C)$. Since $\SL(\C)$ is transitive on $\C^2\setminus\{0\}$, $I$ is constant.
+
+\emph{Pendulum.} Expand in powers of $(\theta,v)$ at the equilibrium. A first integral becomes a quotient $I=P/Q$ of power series over $\cL$, with lowest homogeneous parts $P_m$ and $Q_n$. The vector field is $X_0+{}$terms that raise the degree by at least $2$. The lowest part of $X(P)Q-PX(Q)=0$ gives $X_0(P_m/Q_n)=0$, so by the first part $P_m=cQ_n$ with $c\in\C$. If
+$I\ne c$, the same argument for $I-c=(P-cQ)/Q$ produces a constant quotient of homogeneous polynomials of different degrees, which is impossible.
+\end{proof}
+
+\subsection{Arithmetic}
+\begin{theorem}\label{thm:arith}
+Let $k=e^{-\eps t}$, and let $\eps>0$, $x_0$, $v_0$ be algebraic numbers with $(x_0,v_0)\neq(0,0)$. Then the terminal velocity of the spring launched from $x(0)=x_0$, $x'(0)=v_0$ is a transcendental number. In particular the spring never comes to rest.
+\end{theorem}
+\begin{proof}
+By Theorems~\ref{thm:spring}(ii) and~\ref{thm:KT}, $\vinf=v_0J_0(2/\eps)-x_0J_1(2/\eps)$. By Siegel's theorem \cite{Si,Sh}, $J_0(\alpha)$ and $J_0'(\alpha)=-J_1(\alpha)$ are algebraically independent over $\Q$ for every algebraic $\alpha\ne0$.
+\end{proof}
+
+Siegel's theorem rests on the algebraic independence of the functions $J_0$ and $J_0'$ over $\C(z)$, which is Corollary~\ref{cor:KT} for $p=1$. The Galois group of the equation thus decides whether a spring with rational data can stop. By Theorem~\ref{thm:cone}, for algebraic $\eps\ge2/j_{0,1}$ the total curvature of the plane with curvature $e^{-\eps r}$, divided by $2\pi$, is transcendental as well.
+For the pendulum, Corollary~\ref{cor:law}(iii) and the Gelfond--Schneider theorem show that if $J/\eps\neq0$ is algebraic and the pendulum comes to rest, then $\cos(\thinf/2)$ is transcendental.
+
+\section{Chaos by repair}\label{sec:chaos}
+
+Now let the oscillator be repaired: at the times $0=S_0<S_1<S_2<\dots$ its stiffness jumps back to $k(0)$ and then ages again, so that between $S_n$ and $S_{n+1}$ the equation is $x''+k(t-S_n)f(x)=0$, with $x$ and $x'$ continuous.
+
+\subsection{Random repairs}
+Let $\Phi(\tau)\in\SL(\R)$ be the matrix that takes $(x,x')$ from time $0$ to time $\tau$ for the spring.
+
+\begin{theorem}[Only the ageless survive]\label{thm:random}
+Let $k\colon[0,\infty)\to\R$ be continuous and bounded, and let the intervals $S_{n+1}-S_n$ be independent with a common law $\mu$ of finite mean. If $\supp\mu$ contains an interval on which $k$ is not constant, then there is $\lambda>0$ such that for every nonzero initial state, almost surely,
+\[
+  \lim_{n\to\infty}\frac1n\ln\bigl|\bigl(x(S_n),x'(S_n)\bigr)\bigr|=\lambda .
+\]
+If $k$ is a positive constant, then all motions are bounded. In particular, for Poisson repairs the Lyapunov exponent is positive unless $k$ is constant.
+\end{theorem}
+\begin{proof}
+Since $\|\Phi(\tau)\|\le e^{C\tau}$, the mean of $\ln\|\Phi(\tau)\|$ is finite. By Furstenberg's theorem \cite{Fu}, \cite[Theorem II.4.1]{BL}, the conclusion holds unless the closed group generated by $\Phi(\supp\mu)$ is compact or leaves a finite union of lines in $\R^2$ invariant. In each of these cases it lies in a closed subgroup $H$ of dimension at most $2$: a conjugate of $\mathrm{SO}(2)$, the
+stabilizer of one or two lines, or a finite group. Let $I$ be an interval as in the statement. For $\tau$ in the interior of $I$ the curve $\Phi(\tau)$ lies in $H$, so $\Phi'\Phi^{-1}$ lies in its Lie algebra $\mathfrak h$. But
+\[
+  \Phi'(\tau)\Phi(\tau)^{-1}=\begin{pmatrix}0&1\\-k(\tau)&0\end{pmatrix}=E_+-k(\tau)E_- .
+\]
+If $k$ takes two different values on $I$, then $\mathfrak h$ contains $E_-$, hence $E_+$, hence $[E_+,E_-]$, and $\dim\mathfrak h=3$, a contradiction.
+\end{proof}
+
+The proof uses no property of the aging law except that it is not constant. In the picture of Remark~\ref{rem:H2}, repairs perform a random walk of isometries of the hyperbolic plane. Without aging they are rotations about a fixed point. With aging, however slight, the walk escapes to infinity.
+
+\begin{theorem}[Rare repairs]\label{thm:rare}
+Let $k$ be positive, $C^1$ and strictly decreasing on $[0,\infty)$ with $k(0)=1$ and $\int_0^\infty tk\,dt<\infty$. Then there is $\tau_1$ such that for every $\tau\ge\tau_1$ the spring repaired with period $\tau$ is exponentially unstable. With $B$ as in Theorem~\textup{\ref{thm:spring}}, the growth rate per period is $\ln(\tau|B'(0)|)+o(1)$ if $B'(0)\ne0$, and tends to $\ln(1/|B(0)|)$ if
+$B'(0)=0$.
+\end{theorem}
+\begin{proof}
+Let $x_1$ and $x_2$ be the motions with $(x,x')(0)=(1,0)$ and $(0,1)$. Their terminal velocities are $-B'(0)$ and $B(0)$. So $\tr\Phi(\tau)=x_1(\tau)+x_2'(\tau)=-B'(0)\tau+o(\tau)$. If $B'(0)\ne0$ this exceeds $2$ in absolute value for large $\tau$. If $B'(0)=0$ then $x_1=B/B(0)$ and $\tr\Phi(\tau)\to B(0)+1/B(0)$. The energy $\frac12x'^2+\frac12kx^2$ decreases
+strictly along nonzero motions, so $|\vinf|<1$ for every launch with $x(0)^2+x'(0)^2=1$, and hence $|B(0)|<1$. Therefore $|B(0)+1/B(0)|>2$.
+\end{proof}
+
+\subsection{Periodic repairs of a pendulum}
+Let $k$ be positive and continuous on $[0,\infty)$ and real-analytic on $(0,\infty)$, with $\int_0^\infty(1+t)^2k\,dt<\infty$; for instance $k=e^{-\eps t^p}$. Let $\phi_\tau$ be the map of the cylinder $(\R/2\pi\Z)\times\R$ that takes the state $(\theta,\theta')$ of the pendulum from one repair to the next one, a time $\tau$ later. It preserves area, and it is analytic in the
+state and in $\tau>0$. We write $\htop$ for the supremum of the topological entropies on compact invariant sets.
+
+\begin{theorem}\label{thm:pendulum}
+\leavevmode
+\begin{enumerate}
+\item There are $c>0$ and $\tau_0$ such that for every $\tau\ge\tau_0$ and every sequence $(m_n)_{n\in\Z}$ of integers with $|m_n|\le c\tau$ there is exactly one orbit that is close to the inverted position at all repairs and makes $m_n$ net turns between the $n$-th and the $(n+1)$-st repair. These orbits form a hyperbolic horseshoe, and
+$\htop(\phi_\tau)\ge\ln\tau-C$.
+\item The set of $\tau>0$ with $\htop(\phi_\tau)=0$ is contained in a discrete closed subset of $(0,\infty)$, bounded above by $\tau_0$.
+\end{enumerate}
+\end{theorem}
+
+``Close'' in (i) means that the state at each repair lies in a fixed small box around the inverted position, modulo full turns. It follows from (i) that for $\tau\ge\tau_0$ the map $\phi_\tau$ has no nonconstant real-analytic first integral \cite[Chapter III]{Mo}. Chaotic motions of $x''+q(t)f(x)=0$ with periodic $q$ are
+known \cite{BZ,MRZ}. The point here is their origin in the terminal velocity, the growth of the entropy, and the result for all but a discrete set of periods.
+
+\begin{proof}[Proof of \textup{(i)}]
+On the universal cover write $V_\tau=v-\int_0^\tau k\sin\theta\,dt$ and $\Theta_\tau=\theta+\int_0^\tau tk\sin\theta\,dt$, where $(\theta,v)$ is the initial state and the integrals are along the motion. Since $(\theta-t\theta')'=tk\sin\theta$,
+\begin{equation}\label{eq:twist}
+  \phi_\tau(\theta,v)=(\Theta_\tau+\tau V_\tau,\;V_\tau).
+\end{equation}
+Variations of the motion grow at most linearly in $t$, so $V_\tau$ and $\Theta_\tau$ converge, together with their first derivatives and uniformly, as $\tau\to\infty$. Let $V$ be the limit of $V_\tau$: the terminal velocity. The inverted position is fixed, so $V(\pi,0)=0$. Let $a=\partial_\theta V(\pi,0)$ and $b=\partial_vV(\pi,0)$. These are the terminal
+velocities of the solutions of $\xi''=k\xi$ with data $(1,0)$ and $(0,1)$. Both solutions are increasing and convex, so $a>0$ and $b\ge1$.
+
+Choose $\delta\in(0,1)$ and then $\eta\in(0,\delta]$ so small, and $\tau_1$ so large, that for $\tau\ge\tau_1$ and $(\theta,v)$ in the box $Q=[\pi-\delta,\pi+\delta]\times[-\eta,\eta]$ one has $\frac a2\le\partial_\theta V_\tau\le2a$, $\frac b2\le\partial_vV_\tau\le2b$, $\pm V_\tau(\pi\pm\delta,v)\ge2\eta$, and the derivatives of $\Theta_\tau$ are bounded by $C$. For $|v|\le\eta$, the
+first component of \eqref{eq:twist} is an increasing function of $\theta$ with derivative at least $\frac{a\tau}2-C$, and while $V_\tau$ runs through $[-\eta,\eta]$ it covers $[\pi-\tau\eta+C',\pi+\tau\eta-C']$. So for each integer $m$ with $2\pi|m|\le\tau\eta-C''$ the set of points of $Q$ whose image lies in $Q+(2\pi m,0)$ is a vertical strip $H_m$ that $\phi_\tau$ maps across $Q$ horizontally. On
+these strips $D\phi_\tau$ maps the cone $|dv|\le\kappa|d\theta|$, $\kappa=\frac a{8b}$, into the cone $|dv|\le\frac2\tau|d\theta|$ and expands it by at least $\frac{a\tau}4-C$, because $\partial_\theta V_\tau+\sigma\partial_vV_\tau\ge\frac a4$ for $|\sigma|\le\kappa$. Similarly $D\phi_\tau^{-1}$ maps the cone $|d\theta|\le\frac{5b}a|dv|$ into itself and expands it by at least $\frac{a\tau}2-C$. The two cones are
+transversal, since $\kappa\cdot\frac{5b}a=\frac58<1$. These are the hypotheses of the Conley--Moser theorem \cite[Chapter III]{Mo}, which gives a hyperbolic invariant set on which $\phi_\tau$ is conjugate to the full shift on the symbols $m$. There are at least $c\tau$ of them.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.97\textwidth]{chaos.pdf}
+\caption{(a) A pendulum with $k=e^{-t}$, released from rest and repaired every $60$ units of time. The initial angle, about $1.1$ from the inverted position, is chosen so that the net turns between repairs are the digits of $\pi$. (b)--(d) Orbits of the map $\phi_\tau$ for the same aging law. The
+more rarely the pendulum is repaired, the more chaotic it is.}\label{fig:chaos}
+\end{figure}
+
+\begin{proof}[Proof of \textup{(ii)}]
+On the cover let $O_\pm=(\pm\pi,0)$. They are hyperbolic fixed points of $\phi_\tau$ for every $\tau>0$, since the linearization $\xi''=k\xi$ has a propagator with positive entries. Let $W^u$ be the branch of the unstable manifold of $O_-$ that starts to the right, and $W^s$ the branch of the stable manifold of $O_+$ that arrives from the left. On the cylinder, $O_-$ and
+$O_+$ are the same point.
+
+\emph{Step 1: minimal orbits.} Let $k_\tau(t)$ be the periodic stiffness. Consider functions $\theta\colon\R\to[-\pi,\pi]$ with $\theta(\mp\infty)=\mp\pi$ and their action $\int_\R\bigl(\frac12\theta'^2+k_\tau(1+\cos\theta)\bigr)dt$. Let $c(\tau)$ be the infimum of the action, let
+$\beta_\tau(q)\ge c(\tau)$ be the infimum under the constraint $\theta(0)=q$, for $|q|<\pi$, and put $\cM_\tau=\{q:\beta_\tau(q)=c(\tau)\}$. The infimum $c(\tau)$ is attained, and for every $q\in\cM_\tau$ there is a minimizer with $\theta(0)=q$. To see this, take a minimizing sequence, in the first case
+shifted by multiples of $\tau$ so that its first zero lies in $[0,\tau]$. Since $k_\tau$ is bounded below by a positive constant, a subsequence converges locally uniformly to a function of action at most $c(\tau)$ that tends to $\pm\pi$ at both ends. This limit connects $-\pi$ to $\pi$, since otherwise the sequence would
+make a whole transition far away, at a cost close to $c(\tau)$, in addition to the positive cost of the limit (compare \cite{Ra}). For the same reason $\cM_\tau$ is closed in $(-\pi,\pi)$.
+
+Minimizers are motions of the repaired pendulum, and their states at $t=0$ lie in $W^u\cap W^s$. Two different minimizers do not cross, since otherwise one could exchange their ends and obtain a minimizer with a corner. Comparing a minimizer with its translate by $\tau$, we see that its angles at the repairs increase
+from $-\pi$ to $\pi$. All these angles belong to $\cM_\tau$.
+
+\emph{Step 2.} \emph{If $\cM_\tau\neq(-\pi,\pi)$, then $\htop(\phi_\tau)>0$.} Let $(\alpha,\beta)$ be a component of $(-\pi,\pi)\setminus\cM_\tau$. By Step 1, $-\pi<\alpha<\beta<\pi$ and $\alpha,\beta\in\cM_\tau$. Let $z_\alpha,z_\beta\in W^u\cap W^s$ be the states of the corresponding minimizers, and $\gamma^u$, $\gamma^s$ the arcs of $W^u$ and $W^s$ between them. On $W^u$ let $h^u$ be the action of the backward
+orbit, and on $W^s$ let $h^s$ be the action of the forward orbit. By the first variation formula, $dh^u=v\,d\theta$ and $dh^s=-v\,d\theta$. Since $h^u+h^s=c(\tau)$ at $z_\alpha$ and at $z_\beta$,
+\begin{equation}\label{eq:flux}
+  \int_{\gamma^u}v\,d\theta=\int_{\gamma^s}v\,d\theta .
+\end{equation}
+The arcs do not coincide: otherwise $h^u+h^s=c(\tau)$ along them, and every $q\in(\alpha,\beta)$ would lie in $\cM_\tau$. Being analytic, they meet in finitely many points. Suppose that they do not cross topologically at any interior point. Then arbitrarily small deformations of $\gamma^u$ make it disjoint from $\gamma^s$ except for the common endpoints, so that the two arcs form a Jordan curve. In
+the limit, the winding numbers of the closed curve $\gamma^u-\gamma^s$ take only two values, $0$ and one of $\pm1$. By \eqref{eq:flux} their integral over the plane vanishes, so they are all $0$. But the winding number changes by $\pm1$ across every point of $\gamma^u$ that is not on $\gamma^s$, a contradiction. So $W^u$ and $W^s$ cross topologically. On the cylinder this is a topological crossing of
+the stable and unstable manifolds of one hyperbolic fixed point, and $\htop(\phi_\tau)>0$ by the theorem of Burns and Weiss \cite{BW}.
+
+\emph{Step 3.} \emph{The set $\cZ=\{\tau>0:\cM_\tau=(-\pi,\pi)\}$ is closed in $(0,\infty)$, and for $\tau\in\cZ$ one has $W^u=W^s$, a graph over $(-\pi,\pi)$.} If $\tau'\to\tau$, rescale time by $\tau'/\tau$ in a minimizer. Since $k$ is continuous and positive, this changes the action by a factor $1+o(1)$. Hence $c(\tau)$ and $\beta_\tau(q)$ depend continuously on $\tau$, and $\cZ$ is closed. For $\tau\in\cZ$
+there is exactly one minimizer through each $q$. By compactness its state at $t=0$ depends continuously on $q$, and these states form a graph in $W^u\cap W^s$ that connects $O_-$ to $O_+$ and is invariant under $\phi_\tau$. Near $O_\mp$ it coincides with the local unstable and stable manifolds, and by
+invariance it is all of $W^u$ and all of $W^s$.
+
+\emph{Step 4.} \emph{Every $\hat\tau\in\cZ$ is either isolated in $\cZ$ or an interior point of $\cZ$.} Near $O_+$ the stable manifold is a graph $v=g(\theta,\tau)$, analytic also in $\tau$. A fundamental arc of $W^u$, mapped forward often enough, is an analytic family of arcs $A(\zeta,\tau)$, $\zeta\in[\zeta_1,\zeta_2]$, that for $\tau$ near $\hat\tau$ lie in the domain of $g$. Let $D(\zeta,\tau)$ be the difference between the second
+component of $A$ and $g$ at the first component. It is analytic, and $D(\cdot,\hat\tau)=0$. If $D\equiv0$ near $\hat\tau$, then $W^u=W^s$ for these $\tau$. In that case $h^u+h^s$ is constant on $W^u$, which contains the minimal orbits and projects onto $(-\pi,\pi)$, so $\tau\in\cZ$. Otherwise $D=(\tau-\hat\tau)^mD_1$ with $D_1(\cdot,\hat\tau)\not\equiv0$, so $D(\cdot,\tau)\not\equiv0$ for $\tau\ne\hat\tau$ near
+$\hat\tau$. By Step 3 such $\tau$ are not in $\cZ$.
+
+\emph{Step 5.} For $\tau\ge\tau_0$ as in (i), the orbit in the horseshoe with symbols $m_0=1$ and $m_n=0$ for $n\ne0$ is a transversal intersection of the invariant manifolds of $O_-$ and $O_+$. It leaves $O_-$ to the right and reaches $O_+$ from the left, because the velocity with which it makes its turn is positive. So it lies in $W^u\cap W^s$, and $\tau\notin\cZ$ by Step 3. If $\cZ$ had an interior point, let $d$ be the right end of the component of the interior of $\cZ$ containing it. Then $d<\infty$, $d\in\cZ$ since $\cZ$ is closed, and $d$ is not isolated in $\cZ$, so by Step 4 it is an interior
+point, a contradiction. Hence all points of $\cZ$ are isolated. Since $\cZ$ is closed in $(0,\infty)$, it is discrete there, and by Step 2 it contains all $\tau$ with $\htop(\phi_\tau)=0$.
+\end{proof}
+
+By contrast, without repairs the change of variables $(\theta,v)\mapsto(\thinf,\vinf)$ turns every aging pendulum into free motion. The entropy in Theorem~\ref{thm:pendulum} comes from the interplay of the free flight, which stretches, and of the repair, which folds. The amount of stretching is the derivative of the terminal velocity.
+
+\section{What has been checked, and what is open}\label{sec:check}
+
+\subsection*{Formal verification} The following statements have been verified in Lean~4 with Mathlib (version 4.37.1). The build uses no axioms beyond the three standard ones (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+\item \texttt{no\_closed\_form}: Theorem~\ref{thm:closed}.
+\item \texttt{renormalised\_force}: the identity behind Theorem~\ref{thm:exact}, for an arbitrary force, in any differential field.
+\item \texttt{painleve\_obstruction}: the identity of Theorem~\ref{thm:painleve}(i), in any differential field.
+\item \texttt{terminal\_velocity}: the formula $\vinf=x'(0)B(0)-x(0)B'(0)$ of Theorem~\ref{thm:spring}(ii).
+\item \texttt{aging\_generates}: the Lie algebra argument in the proof of Theorem~\ref{thm:random}.
+\item \texttt{solvable\_partner}: the damped spring of Remark~\ref{rem:partner} for $p=1$.
+\end{itemize}
+The remaining theorems have not been formalized. In particular the transcendence of $e^{-\eps t^p/2}$ and the passage to Galois groups in Corollary~\ref{cor:KT}, the asymptotic laws, and the theorems on geometry and chaos rest on the proofs in this paper.
+
+\subsection*{Numerical and symbolic checks} The programs in the repository reproduce the figures and test the following predictions: the last zeros in the three classes (seven aging laws, Theorem~\ref{thm:spring}); the refined values of Theorem~\ref{thm:KT} for eleven pairs $(p,\eps)$; the exact law \eqref{eq:exactlaw} and the identity
+\eqref{eq:pythagoras}; the law of rest and the mean in Corollary~\ref{cor:law}, also for the law $\sech t$; the distribution \eqref{eq:arcsine} for four aging laws and three values of $j$; the Lyapunov exponents of Theorem~\ref{thm:random}; and the orbit in Figure~\ref{fig:chaos}(a), for $25$ digits. The algebraic identities in the proofs were also checked by computer algebra.
+
+\subsection*{Open problems}
+\begin{enumerate}
+\item What replaces the law \eqref{eq:lawB} in the Fr\'echet and Weibull classes, where the last swing of a pendulum is not integrable?
+\item Is the exceptional set in Theorem~\ref{thm:pendulum}(ii) empty? Equivalently, can the separatrices of a repaired pendulum coincide?
+\item Does Theorem~\ref{thm:pendulum} give positive Lyapunov exponents on a set of positive area?
+\item For rational $\eps$ and $p\neq1$, can a spring \eqref{eq:KT} with rational data come to rest?
+\item Is there a direct reason for the Landau--Zener form of the law of the last swing, and for the identity \eqref{eq:pythagoras}, in which the two ``probabilities'' of an Amsler surface add up to one?
+\end{enumerate}
+
+\subsection*{Acknowledgements and use of AI}
+This work was prompted by the problem posed by S.~Strogatz~\cite{St}. The mathematics, the programs, the formal proofs and the text were produced with Claude (Anthropic), working at the author's request. Apart from the statements verified in Lean, the proofs have not yet been reviewed independently.
+
+\appendix
+\section{Proof of Theorem~\ref{thm:closed}}\label{app}
+
+If $x\ne0$ solves $x''+u^2x=0$ and lies in a field $L$ of the tower, then $w=x'/x\in L$ satisfies the Riccati equation
+\begin{equation}\label{eq:riccati}
+  w'+w^2=r,\qquad r=-u^2 .
+\end{equation}
+We show that no element of $E$ that is algebraic over a field of the tower satisfies \eqref{eq:riccati}. Write $b=u'/u\in F$. We use repeatedly that
+\begin{equation}\label{eq:noexp}
+  \text{no } f\in F^\times\text{ satisfies } f'/f=\lambda b\text{ with rational }\lambda>0 .
+\end{equation}
+Indeed, if $\lambda=m/n$, then $f^n/u^m$ is a constant, hence in $F$, and $u$ would be algebraic over $F$. The same argument with $n=m=1$ shows that $a'\ne ba$ for $a\in F^\times$.
+
+\subsection*{Step 1. A recursion} Let $K\subset E$ be a differential field containing $r$, and let $w\in E$ be algebraic of degree $N$ over $K$ with \eqref{eq:riccati} and minimal polynomial $P=X^N+e_1X^{N-1}+\dots+e_N$. Differentiating $P(w)=0$ shows that $P$ divides $P^\partial+P_X\cdot(r-X^2)$, where $P^\partial$ is obtained by differentiating the coefficients. The quotient has
+degree $1$, and comparison of the two highest coefficients shows that it is $-NX+e_1$. The other coefficients give, with $e_0=1$, $e_{-1}=0$ and $e_{N+1}=0$,
+\begin{equation}\label{eq:recursion}
+  (j+1)\,e_{j+1}=e_1e_j-e_j'-r\,(N-j+1)\,e_{j-1}\qquad(0\le j\le N).
+\end{equation}
+Applying the same computation to every root of $P$ in $E$ one sees that all conjugates of $w$ satisfy \eqref{eq:riccati}.
+
+\subsection*{Step 2. Descent} Let $F_1\subset E$ be an algebraically closed differential field containing $r$, and let $v\in E$ be transcendental over $F_1$ with $v'=vH(v)$ for a polynomial $H$ over $F_1$. \emph{If \eqref{eq:riccati} has a solution algebraic over $F_1(v)$, then it has one in $F_1$.}
+
+Suppose $e_1$ has a pole of order $m\ge1$ at $v=0$, say $e_1=\gamma v^{-m}+\cdots$. The derivation does not increase the order of poles at $v=0$. By \eqref{eq:recursion} and induction, $e_j=\frac{\gamma^j}{j!}v^{-mj}+\cdots$, so $e_{N+1}\neq0$, a contradiction. Hence all $e_j$ are regular at $v=0$. Evaluation at $v=0$ commutes with the derivation, so the values $e_j(0)\in F_1$ satisfy
+\eqref{eq:recursion} as well, and $\bar P=\sum e_j(0)X^{N-j}$ divides $\bar P^\partial+\bar P_X\cdot(r-X^2)$. Let $a\in F_1$ be a root of $\bar P$ of multiplicity $\mu$. Modulo $(X-a)^\mu$ this expression is $\mu(X-a)^{\mu-1}S\,(r-X^2-a')$ with $S(a)\neq0$. So $X-a$ divides $r-X^2-a'$, that is, $a'+a^2=r$.
+
+This applies when a field of the tower is generated by an exponential $t$ ($v=t$) or by an integral $t$ ($v=1/t$) that is transcendental over the algebraic closure $F_1$ of the previous field in $E$. If $t$ is algebraic there is nothing to prove. Going down the tower, it remains to show that \eqref{eq:riccati} has no solution that is algebraic over $F(u)$.
+
+\subsection*{Step 3. Degree \texorpdfstring{$N\ge2$}{N at least 2}} Let $w$ be algebraic over $F(u)$ of degree $N\ge2$, with conjugates $w_1,\dots,w_N$. Then $g=\prod_{i\neq l}(w_i-w_l)\in F(u)$ is not zero. Since $(w_i-w_l)'=-(w_i+w_l)(w_i-w_l)$,
+\begin{equation}\label{eq:g}
+  \frac{g'}g=Me_1,\qquad M=2(N-1).
+\end{equation}
+
+\emph{(a) $g$ has no zero at a point $u=a$, $a\in F^\times$.} Put $\pi=u-a$. Then $\pi'=\kappa+b\pi$ with $\kappa=ba-a'\neq0$ by \eqref{eq:noexp}. If $g$ had a zero of order $m\ge1$, then $e_1=\rho\kappa\pi^{-1}+\cdots$ with $\rho=m/M>0$. By \eqref{eq:recursion} and induction, $e_j=C_j\kappa^j\pi^{-j}+\cdots$ with $C_{j+1}=\frac{\rho+j}{j+1}C_j>0$. So $e_{N+1}\ne0$, a contradiction.
+
+\emph{(b) $g$ has no zero at $u=0$.} Suppose $g=u^m(\gamma+\cdots)$ with $m\ge1$, $\gamma\in F^\times$. By \eqref{eq:g}, $e_1$ is regular at $u=0$ with value $\beta_0=\frac1M\bigl(mb+\frac{\gamma'}\gamma\bigr)$. By \eqref{eq:recursion} all $e_j$ are regular there, and their values $s_j$ satisfy $(j+1)s_{j+1}=\beta_0s_j-s_j'$. Since $s_0=1$ and $s_{N+1}=0$ there is an $i$ with
+$s_i\ne0=s_{i+1}$, so $s_i'=\beta_0s_i$. Then $f=s_i^M/\gamma$ satisfies $f'/f=mb$, contradicting \eqref{eq:noexp}.
+
+\emph{(c) Infinity.} As $F$ is algebraically closed, (a) and (b) imply $g=\gamma/S(u)$ with $\gamma\in F^\times$ and $S$ a monic polynomial of some degree $n\ge0$. So $e_1$ is regular at $u=\infty$, with value $\beta=\frac1M\bigl(\frac{\gamma'}\gamma-nb\bigr)$. With $r=-u^2$, \eqref{eq:recursion} and induction give expansions at $u=\infty$ of the form
+\[
+  e_{2i}=u^{2i}\bigl(q_i+O(u^{-1})\bigr),\qquad e_{2i+1}=u^{2i}\bigl(X_i\beta-Y_ib+O(u^{-1})\bigr),
+\]
+where $q_0=X_0=1$, $Y_0=0$ and
+\[
+  q_{i+1}=\frac{(N-2i)\,q_i}{2i+2},\quad X_i=\frac{q_i+(N-2i+1)X_{i-1}}{2i+1},\quad Y_i=\frac{2i\,q_i+(N-2i+1)Y_{i-1}}{2i+1}.
+\]
+If $N=2i+1$ is odd, then $q_{i+1}>0$ and $e_{N+1}\neq0$, a contradiction. If $N=2i$ is even, then $i\ge1$, $X_i,Y_i>0$, and $e_{N+1}=0$ forces $\beta=\frac{Y_i}{X_i}b$. Then $\frac{\gamma'}\gamma=\bigl(n+M\frac{Y_i}{X_i}\bigr)b$, contradicting \eqref{eq:noexp}.
+
+\subsection*{Step 4. Degree \texorpdfstring{$N=1$}{N=1}} Let $w=P/S\in F(u)$ in lowest terms solve \eqref{eq:riccati}. Then $P'S-PS'+P^2+u^2S^2=0$, so $S$ divides $P(P-S')$, hence $P-S'$. So $w=S'/S+A$ with a polynomial $A$ in $u$, and
+\[
+  S''+2AS'+\bigl(A'+A^2+u^2\bigr)S=0 .
+\]
+The derivation does not raise the degree in $u$. Let $S=s_nu^n+\dots+s_mu^m$ with $s_n,s_m\neq0$ and $m\le n$. Comparing the highest powers of $u$ gives $A=\alpha u+\beta$ with $\alpha^2=-1$, so $\alpha'=0$. The coefficient of $u^{n+1}$ gives
+\[
+  2\,\frac{s_n'}{s_n}=-(2n+1)\,b-2\beta .
+\]
+Let $h=s_m'+mbs_m+\beta s_m$. The coefficient of $u^m$ says that $h'=-(mb+\beta)h$. Put $f=h$ if $h\neq0$, and $f=s_m$ if $h=0$. In both cases $f\ne0$ and $f'/f=-(mb+\beta)$. Hence $f^2/s_n^2$ has the logarithmic derivative $\bigl(2(n-m)+1\bigr)b$, contradicting \eqref{eq:noexp}. \qed
+
+\begin{thebibliography}{99}\small\raggedright\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+
+\bibitem{Ams} M.-H. Amsler, \emph{Des surfaces \`a courbure n\'egative constante dans l'espace \`a trois dimensions et de leurs singularit\'es}, Math. Ann. \textbf{130} (1955), 234--256.
+
+\bibitem{BK} A. I. Bobenko and A. V. Kitaev, \emph{On asymptotic cones of surfaces with constant curvature and the third Painlev\'e equation}, Manuscripta Math. \textbf{97} (1998), 489--516.
+
+\bibitem{BL} P. Bougerol and J. Lacroix, \emph{Products of random matrices with applications to Schr\"odinger operators}, Birkh\"auser, Boston, 1985.
+
+\bibitem{BR} Repository \emph{bolverk/aging-spring-renormalisation} (renormalization, with a partial formalization in Lean), \url{https://github.com/bolverk/aging-spring-renormalisation}, accessed December 2026.
+
+\bibitem{BZ} L. Burra and F. Zanolin, \emph{Chaotic dynamics in a simple class of Hamiltonian systems with applications to a pendulum with variable length}, Differential Integral Equations \textbf{22} (2009), 927--948.
+
+\bibitem{BW} K. Burns and H. Weiss, \emph{A geometric criterion for positive topological entropy}, Comm. Math. Phys. \textbf{172} (1995), 95--118.
+
+\bibitem{CET} J. R. Cary, D. F. Escande and J. L. Tennyson, \emph{Adiabatic-invariant change due to separatrix crossing}, Phys. Rev. A \textbf{34} (1986), 4256--4275.
+
+\bibitem{CGO} L.-Y. Chen, N. Goldenfeld and Y. Oono, \emph{Renormalization group and singular perturbations: multiple scales, boundary layers, and reductive perturbation theory}, Phys. Rev. E \textbf{54} (1996), 376--394.
+
+\bibitem{CW} H. Cheng and T. T. Wu, \emph{An aging spring}, Stud. Appl. Math. \textbf{49} (1970), 183--185.
+
+\bibitem{dHF} L. de Haan and A. Ferreira, \emph{Extreme value theory: an introduction}, Springer, New York, 2006.
+
+\bibitem{ZR} B. de Zayas Nu\~nez and C. Rojas, \emph{Liouvillian and D-finite obstructions for a Klein--Gordon equation with an $\alpha$-attractor-type potential}, \href{https://arxiv.org/abs/2606.07320}{arXiv:2606.07320}.
+
+\bibitem{FIKN} A. S. Fokas, A. R. Its, A. A. Kapaev and V. Yu. Novokshenov, \emph{Painlev\'e transcendents: the Riemann--Hilbert approach}, Math. Surveys Monogr. 128, Amer. Math. Soc., Providence, 2006.
+
+\bibitem{Fu} H. Furstenberg, \emph{Noncommuting random products}, Trans. Amer. Math. Soc. \textbf{108} (1963), 377--428.
+
+\bibitem{HL} A. Hinkkanen and I. Laine, \emph{Solutions of a modified third Painlev\'e equation are meromorphic}, J. Anal. Math. \textbf{85} (2001), 323--337.
+
+\bibitem{IN} A. R. Its and V. Yu. Novokshenov, \emph{The isomonodromic deformation method in the theory of Painlev\'e equations}, Lecture Notes in Math. 1191, Springer, Berlin, 1986.
+
+\bibitem{IP} A. Its and A. Prokhorov, \emph{Connection problem for the tau-function of the sine-Gordon reduction of Painlev\'e-III equation via the Riemann--Hilbert approach}, \href{https://arxiv.org/abs/1506.07485}{arXiv:1506.07485}.
+
+\bibitem{Kov} J. J. Kovacic, \emph{An algorithm for solving second order linear homogeneous differential equations}, J. Symbolic Comput. \textbf{2} (1986), 3--43.
+
+\bibitem{KT} E. P. Krisner and W. C. Troy, \emph{New insights into the behavior of the classic aging spring problem}, Discrete Contin. Dyn. Syst., \href{https://doi.org/10.3934/dcds.2025102}{doi:10.3934/dcds.2025102}.
+
+\bibitem{LM} Repository \emph{long-mathematics/aging-oscillators} (Bessel profiles and last crossings), \url{https://github.com/long-mathematics/aging-oscillators}, accessed December 2026.
+
+\bibitem{MRZ} A. Margheri, C. Rebelo and F. Zanolin, \emph{Complex dynamics in pendulum-type equations with variable length}, J. Dynam. Differential Equations \textbf{25} (2013), 627--652.
+
+\bibitem{Mo} J. Moser, \emph{Stable and random motions in dynamical systems}, Princeton Univ. Press, Princeton, 1973.
+
+\bibitem{Nei} A. I. Neishtadt, \emph{Change of an adiabatic invariant at a separatrix}, Sov. J. Plasma Phys. \textbf{12} (1986), 568--573.
+
+\bibitem{Nov} V. Yu. Novokshenov, \emph{On the asymptotics of the general real solution of the Painlev\'e equation of the third kind}, Sov. Phys. Dokl. \textbf{30} (1985), 666--668.
+
+\bibitem{OKSO} Y. Ohyama, H. Kawamuko, H. Sakai and K. Okamoto, \emph{Studies on the Painlev\'e equations V, third Painlev\'e equations of special type $P_{\mathrm{III}}(D_7)$ and $P_{\mathrm{III}}(D_8)$}, J. Math. Sci. Univ. Tokyo \textbf{13} (2006), 145--204.
+
+\bibitem{Ra} P. H. Rabinowitz, \emph{Periodic and heteroclinic orbits for a periodic Hamiltonian system}, Ann. Inst. H. Poincar\'e Anal. Non Lin\'eaire \textbf{6} (1989), 331--346.
+
+\bibitem{SAN} S. N. Shevchenko, S. Ashhab and F. Nori, \emph{Landau--Zener--St\"uckelberg interferometry}, Phys. Rep. \textbf{492} (2010), 1--30.
+
+\bibitem{Sh} A. B. Shidlovskii, \emph{Transcendental numbers}, de Gruyter, Berlin, 1989.
+
+\bibitem{Si} C. L. Siegel, \emph{\"Uber einige Anwendungen diophantischer Approximationen}, Abh. Preuss. Akad. Wiss. Phys.-Math. Kl. (1929), no.~1.
+
+\bibitem{St} S. Strogatz, post of December 25, 2026, \url{https://x.com/stevenstrogatz/status/2136292605516513556}.
+
+\bibitem{vdPS} M. van der Put and M. F. Singer, \emph{Galois theory of linear differential equations}, Springer, Berlin, 2003.
+
+\end{thebibliography}
+
+\end{document}

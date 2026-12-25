@@ -1,0 +1,6 @@
+spring,repairs,lyapunov_per_repair,std_error
+ageless k = 1,"Poisson, mean 5",-0.00000,0.00000
+exp(-0.1 sqrt t),"Poisson, mean 5",0.00108,0.00001
+exp(-0.1 t),"Poisson, mean 5",0.01492,0.00003
+exp(-0.01 t^2),"Poisson, mean 5",0.02868,0.00005
+exp(-0.001 t^3),"Poisson, mean 5",0.04153,0.00006

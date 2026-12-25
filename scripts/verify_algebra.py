@@ -52,5 +52,37 @@ al=sp.symbols('alpha',positive=True); y=sp.symbols('y',positive=True)
 om_=y**(-al/2); z_=y**(1-al/2)/(al/2-1)
 nu_=sp.simplify((-(z_/om_)*sp.diff(sp.log(om_/z_),y))/2)
 allok&=ok("power law index = 1/(alpha-2)", sp.simplify(nu_-1/(al-2))==0)
+# 9. the renormalised equation for an arbitrary force f, with l = z/om and 2 nu = l'
+fo=sp.Function('f')(t); l_=z/om; nu2=l_.diff(t).subs(z.diff(t),-om)
+xs=lambda f: -l_*f.diff(t)
+lhs=(x.diff(t,2)+om**2*fo)*l_**2; rhs=(xs(xs(x))+nu2*xs(x)+z**2*fo)
+allok&=ok("x_ss + 2 nu x_s + z^2 f(x) for any force", sp.simplify((lhs-rhs).doit().subs(z.diff(t),-om))==0)
+# 10. Painleve obstruction: l^2 (ln k)'' = 4 (nu_s + nu (1+2 nu))
+n_=sp.simplify(l_.diff(t).subs(z.diff(t),-om)/2); ns=sp.simplify((-l_*n_.diff(t)).subs(z.diff(t),-om))
+allok&=ok("Painleve obstruction identity", sp.simplify(l_**2*(2*sp.log(om)).diff(t,2)-4*(ns+n_*(1+2*n_)))==0)
+# 11. movable logarithm: W = k e^{i theta} = -4 T^-2 (1 + c T^2 + (kap/3) T^2 ln T) solves (ln W)'' = kap - W/2 + k^2/(2W) to the order T^0
+Tt,cc,kap,k2=sp.symbols('T c kappa k2',positive=True); de=cc*Tt**2+kap/3*Tt**2*sp.log(Tt)
+W=-4/Tt**2*(1+de); res=sp.expand((sp.log(-W)).diff(Tt,2)-kap+W/2-k2/(2*W))
+allok&=ok("movable logarithm has coefficient (ln k)''/3", sp.limit(sp.simplify(res),Tt,0,'+')==0)
+# 12. algebra of the law of the last swing: D^2 = cosh^2 y - cos^2 c, and the average over the phase
+y_,c_=sp.symbols('y c',real=True)
+allok&=ok("|sin(iy-c)|^2 = sinh^2 y + sin^2 c = cosh^2 y - cos^2 c",
+  sp.simplify(sp.expand(sp.cosh(y_)**2*sp.sin(c_)**2+sp.sinh(y_)**2*sp.cos(c_)**2-(sp.sinh(y_)**2+sp.sin(c_)**2)).rewrite(sp.exp))==0 and
+  sp.simplify((sp.sinh(y_)**2+sp.sin(c_)**2-(sp.cosh(y_)**2-sp.cos(c_)**2)).rewrite(sp.exp))==0)
+import mpmath as mp
+mp.mp.dps=25
+c=all(abs(mp.quad(lambda q: mp.log(1+K*mp.sin(q)**2),[0,mp.pi/2,mp.pi])/mp.pi-2*mp.log((1+mp.sqrt(1+K))/2))<1e-15 for K in (.3,5,400))
+allok&=ok("mean of ln(1+K sin^2) = 2 ln((1+sqrt(1+K))/2)",c)
+# 13. sine-Gordon: psi(2 sqrt(x y)) satisfies psi_xy = psi'' + psi'/z
+X_,Y_=sp.symbols('X Y',positive=True); zz=sp.symbols('zeta',positive=True); P=sp.Function('P')
+ex=P(2*sp.sqrt(X_*Y_)).diff(X_,Y_).doit(); tgt=(P(zz).diff(zz,2)+P(zz).diff(zz)/zz)
+F=lambda f: sp.simplify(ex.subs(P,sp.Lambda(zz,f)).doit()-tgt.subs(P,sp.Lambda(zz,f)).doit().subs(zz,2*sp.sqrt(X_*Y_)))
+allok&=ok("psi_xy = psi'' + psi'/z", all(F(f)==0 for f in (zz**2,zz**5,sp.exp(zz),sp.sin(zz))))
+# 14. two different stiffnesses generate sl(2): [E,F]=H from A(k)=E-kF
+E_,F_=sp.Matrix([[0,1],[0,0]]),sp.Matrix([[0,0],[1,0]])
+allok&=ok("[E,F] = H", E_*F_-F_*E_==sp.diag(1,-1))
+# 15. surface of revolution with curvature exp(-r): cone angle 2 pi J0(2)
+sol=mp.odefun(lambda r,y:[y[1],-mp.e**(-r)*y[0]],0,[0,1]); 
+allok&=ok("slope at infinity for K = exp(-r) is J0(2)", abs(sol(45)[1]-mp.besselj(0,2))<1e-12)
 print("ALL PASS" if allok else "SOME FAILED")
 raise SystemExit(0 if allok else 1)
