@@ -42,7 +42,10 @@ lemma D_aeval' {d : Derivation ℤ F F} {D : Derivation ℤ E E}
         rw [(cD d).leibniz, cD_X, smul_zero, zero_add, smul_eq_mul, mul_comm]
       have h3 : derivative (C a * X ^ n * X) = derivative (C a * X ^ n) * X + C a * X ^ n := by
         rw [derivative_mul, derivative_X, mul_one]
-      rw [e, h2, h3, map_mul, D.leibniz, h, map_add, map_mul, map_mul, aeval_X]
+      rw [e, h2, h3, map_mul (aeval v) (C a * X ^ n) X, D.leibniz, h,
+        map_add (aeval v) (derivative (C a * X ^ n) * X) (C a * X ^ n),
+        map_mul (aeval v) (cD d (C a * X ^ n)) X,
+        map_mul (aeval v) (derivative (C a * X ^ n)) X, aeval_X]
       simp only [smul_eq_mul]
       ring
 
@@ -301,7 +304,7 @@ lemma rec_of_minpoly {d : Derivation ℤ K K} {D : Derivation ℤ E E}
   simp only [ite_eq_left hj, ite_eq_left h1, ite_eq_left (show j ≤ N by omega)]
   rcases Nat.lt_or_ge (j+1) N with h | h
   · obtain ⟨i, rfl⟩ : ∃ i, N = i + j + 2 := ⟨N - j - 2, by omega⟩
-    have hc := congrArg (fun q => Polynomial.coeff q (i+1)) hI
+    have hc := congrArg (fun q : K[X] => q.coeff (i+1)) hI
     simp only [coeff_R_succ, coeff_zero] at hc
     rw [ite_eq_left (by omega)]
     rw [show i + j + 2 - (j+2) = i by omega, show i + j + 2 - (j+1) = i + 1 by omega,
@@ -310,7 +313,7 @@ lemma rec_of_minpoly {d : Derivation ℤ K K} {D : Derivation ℤ E E}
     linear_combination hc
   · have hN' : N = j + 1 := by omega
     subst hN'
-    have hc := congrArg (fun q => Polynomial.coeff q 0) hI
+    have hc := congrArg (fun q : K[X] => q.coeff 0) hI
     simp only [coeff_R_zero, coeff_zero] at hc
     rw [ite_eq_right (by omega)]
     rw [show j + 1 - (j+1) = 0 by omega, show j + 1 - j = 1 by omega]
@@ -452,12 +455,11 @@ lemma desc_core {v : E} (hv : Transcendental F v)
       | succ j ih =>
         intro hj
         obtain ⟨⟨c1, h1⟩, ⟨c2, h2⟩⟩ := ih (by omega)
-        refine ⟨⟨c2, h2⟩, ⟨_, ?_⟩⟩
-        swap
-        · rw [hstep j hj]
-          exact ((((hc.mul h2).sub (h2.D0 hv hd hT)).sub
-            ((hr.mul ((Val.const v (0:F) ((N:F) - j)).congr (y := (N:E) - j) (by simp) rfl)).mul
-              h1)).cmul _)
+        refine ⟨⟨c2, h2⟩, ?_⟩
+        rw [hstep j hj]
+        exact ⟨_, ((((hc.mul h2).sub (h2.D0 hv hd hT)).sub
+          ((hr.mul ((Val.const v (0:F) ((N:F) - j)).congr (y := (N:E) - j) (by simp) rfl)).mul
+            h1)).cmul _)⟩
     have hreg' : ∀ j, j ≤ N + 1 → ∃ c : F, Val v (0:F) (e j) c := by
       intro j hj
       rcases Nat.lt_or_ge j (N+1) with h' | h'
@@ -474,7 +476,7 @@ lemma desc_core {v : E} (hv : Transcendental F v)
           ((hr.mul ((Val.const v (0:F) ((N:F) - j)).congr (y := (N:E) - j) (by simp) rfl)).mul
             (hs j (by omega))))
       rw [← hrec j hj] at R
-      exact (L.congr (by simp) rfl).uniq hv R
+      exact (L.congr (by rw [map_add, map_natCast, map_ofNat]) rfl).uniq hv R
     · exact (hs (N+1) le_rfl).uniq hv ((Val.const v (0:F) 0).congr (by simp [hend]) rfl)
   · exfalso
     have hc' : Val v (0:F) (v ^ m * e 1) c := hc.congr (by simp) rfl
@@ -603,7 +605,7 @@ lemma no_exp (hconst : ∀ x : E, D x = 0 → ∃ c : F, algebraMap F E c = x)
   apply hu
   refine ⟨C c * X ^ p - C (x ^ q), ?_, ?_⟩
   · intro h0
-    have := congrArg (fun r => Polynomial.coeff r 0) h0
+    have := congrArg (fun r : F[X] => r.coeff 0) h0
     simp [coeff_X_pow, hp.ne', hp.ne] at this
     exact hx this.1
   · simp only [map_sub, map_mul, aeval_C, map_pow, aeval_X]
@@ -990,7 +992,7 @@ lemma no_rational_solution
     rw [← hLa, map_mul, Derivation.leibniz, hLa, hLa]; simp only [smul_eq_mul, map_add, map_mul]
     ring
   have hLadd : ∀ p q, L (p + q) = L p + L q := by
-    intro p q; ext i; rw [coeff_add, hLc, hLc, hLc, coeff_add, map_add]; ring
+    intro p q; ext i; rw [hLc, coeff_add p q, map_add, coeff_add (L p) (L q), hLc, hLc]; ring
   obtain ⟨P, S, hcop, hS, hPS⟩ : ∃ P S : F[X], IsCoprime S P ∧ S ≠ 0 ∧
       w * aeval u S = aeval u P := by
     obtain ⟨P, S, hS, h⟩ := hw
@@ -1069,7 +1071,7 @@ lemma no_rational_solution
     ring
   have hz : ∀ i, n < i → S.coeff i = 0 := fun i hi => coeff_eq_zero_of_natDegree_lt hi
   have hsn : S.coeff n ≠ 0 := by rw [hn]; exact leadingCoeff_ne_zero.2 hS
-  have c2 := congrArg (fun q => Polynomial.coeff q (n+1+1)) star2
+  have c2 := congrArg (fun q : F[X] => q.coeff (n+1+1)) star2
   simp only [coeff_add, coeff_C_mul, coeff_X_mul, hLc, coeff_zero] at c2
   rw [hz (n+1+1) (by omega), hz (n+1) (by omega)] at c2
   simp only [map_zero, mul_zero, add_zero, zero_add] at c2
@@ -1080,7 +1082,7 @@ lemma no_rational_solution
     rw [map_add, Derivation.leibniz_pow, Derivation.map_one_eq_zero, map_zero] at h1
     simpa [hα0] using h1
   rw [hα2] at star2
-  have c1 := congrArg (fun q => Polynomial.coeff q (n+1)) star2
+  have c1 := congrArg (fun q : F[X] => q.coeff (n+1)) star2
   simp only [coeff_add, coeff_C_mul, coeff_X_mul, hLc, coeff_zero] at c1
   rw [hz (n+1) (by omega), hdα] at c1
   simp only [map_zero, mul_zero, zero_mul, add_zero, zero_add] at c1
@@ -1100,7 +1102,7 @@ lemma no_rational_solution
     · rw [h]; simp [mul_coeff_zero]
     · obtain ⟨k, hk⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
       rw [hk, coeff_X_mul]; exact hp k (by omega)
-  have c0 := congrArg (fun q => Polynomial.coeff q m) star2
+  have c0 := congrArg (fun q : F[X] => q.coeff m) star2
   simp only [coeff_add, coeff_C_mul, coeff_zero] at c0
   rw [hXlow S hlow, hXlow (L S) (fun i hi => by rw [hLc, hlow i hi]; simp)] at c0
   simp only [hLc, map_zero, zero_mul, mul_zero, add_zero] at c0
@@ -1441,13 +1443,14 @@ end tower
 section physics
 variable {E : Type*} [Field E]
 
-/-- **Exact renormalised equation.** With `θ = -(z/ω) d/dt` (that is `d/d ln z`, where `z`
-is the phase still to come) and running index `2ν = θ(ω/z)/(ω/z)`, the aging spring is
-`θθx + 2ν θx + z² x = 0`. -/
-theorem renormalised (D : Derivation ℤ E E) {z ω x : E} (hz : z ≠ 0) (hω : ω ≠ 0)
-    (θ : E → E) (hθ : ∀ f, θ f = -(z / ω) * D f) :
-    D (D x) + ω ^ 2 * x
-      = (ω / z) ^ 2 * (θ (θ x) + θ (ω / z) / (ω / z) * θ x + z ^ 2 * x) := by
+/-- **Exact renormalised equation, for any force law.** With `θ = -(z/ω) d/dt` (that is
+`d/d ln z`, where `z` is the phase still to come), `x'' + ω² f = 0` becomes
+`θθx + 2ν θx + z² f = 0`, where `2ν = θ(ω/z)/(ω/z)`. Here `f` is any function: `f = x` is the
+spring and `f = sin x` the pendulum. -/
+theorem renormalised_force (D : Derivation ℤ E E) {z ω x f : E} (hz : z ≠ 0) (hω : ω ≠ 0)
+    (θ : E → E) (hθ : ∀ g, θ g = -(z / ω) * D g) :
+    D (D x) + ω ^ 2 * f
+      = (ω / z) ^ 2 * (θ (θ x) + θ (ω / z) / (ω / z) * θ x + z ^ 2 * f) := by
   obtain ⟨q, hq⟩ : ∃ q, q = z / ω := ⟨_, rfl⟩
   have hq0 : q ≠ 0 := by rw [hq]; exact div_ne_zero hz hω
   have hinv : ω / z = q⁻¹ := by rw [hq, inv_div]
@@ -1459,6 +1462,72 @@ theorem renormalised (D : Derivation ℤ E E) {z ω x : E} (hz : z ≠ 0) (hω :
   rw [h2, hinv, hθ q⁻¹, hθ x, ← hq, h1, hzq]
   field_simp
   ring
+
+/-- **Exact renormalised spring equation.** -/
+theorem renormalised (D : Derivation ℤ E E) {z ω x : E} (hz : z ≠ 0) (hω : ω ≠ 0)
+    (θ : E → E) (hθ : ∀ g, θ g = -(z / ω) * D g) :
+    D (D x) + ω ^ 2 * x
+      = (ω / z) ^ 2 * (θ (θ x) + θ (ω / z) / (ω / z) * θ x + z ^ 2 * x) :=
+  renormalised_force D hz hω θ hθ
+
+/-- **The running index measures the Painlevé obstruction.** If `2ν = (z/ω)'` and `z' = -ω`,
+then `(z/ω)² (ln k)'' = 4 (θν + ν(1 + 2ν))` for `k = ω²`. -/
+theorem painleve_obstruction (D : Derivation ℤ E E) {z ω ν : E} (hω : ω ≠ 0)
+    (hD : D z = -ω) (hν : 2 * ν = D (z / ω)) :
+    (z / ω) ^ 2 * (2 * D (D ω / ω)) = 4 * (-(z / ω) * D ν + ν * (1 + 2 * ν)) := by
+  obtain ⟨q, hq⟩ : ∃ q, q = z / ω := ⟨_, rfl⟩
+  obtain ⟨r, hr⟩ : ∃ r, r = D ω / ω := ⟨_, rfl⟩
+  have hzq : q * ω = z := by rw [hq, div_mul_cancel₀ _ hω]
+  have hrω : r * ω = D ω := by rw [hr, div_mul_cancel₀ _ hω]
+  rw [← hq] at hν ⊢
+  rw [← hr]
+  have h1 : D q = -1 - q * r := by
+    have h := congrArg D hzq
+    rw [Derivation.leibniz, hD, ← hrω] at h
+    simp only [smul_eq_mul] at h
+    apply mul_right_cancel₀ hω
+    linear_combination h
+  have h2 : 2 * D ν = -(q * D r + r * D q) := by
+    have h := congrArg D hν
+    rw [h1, map_sub, map_neg, Derivation.map_one_eq_zero, Derivation.leibniz,
+      Derivation.leibniz] at h
+    have h3 : D (2 : E) = 0 := by exact_mod_cast Derivation.map_natCast D 2
+    rw [h3] at h
+    simp only [smul_eq_mul] at h
+    linear_combination h
+  linear_combination (2 * q) * h2 - (2 + 4 * ν + 2 * D q) * hν - (2 * D q) * h1
+
+/-- **Only an ageless spring avoids generating everything.** A space of `2×2` matrices closed
+under commutators that contains the generators `[[0,1],[-k,0]]` for two different stiffnesses
+contains every trace-free matrix. -/
+theorem aging_generates {a b : ℝ} (hab : a ≠ b) (𝔥 : Submodule ℝ (Matrix (Fin 2) (Fin 2) ℝ))
+    (hbr : ∀ X ∈ 𝔥, ∀ Y ∈ 𝔥, X * Y - Y * X ∈ 𝔥)
+    (ha : !![0, 1; -a, 0] ∈ 𝔥) (hb : !![0, 1; -b, 0] ∈ 𝔥)
+    (M : Matrix (Fin 2) (Fin 2) ℝ) (hM : M 0 0 + M 1 1 = 0) : M ∈ 𝔥 := by
+  have hba : b - a ≠ 0 := sub_ne_zero.2 (Ne.symm hab)
+  have hF : !![0, 0; 1, 0] ∈ 𝔥 := by
+    have h := 𝔥.smul_mem (b - a)⁻¹ (𝔥.sub_mem ha hb)
+    convert h using 1
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+    field_simp
+    ring
+  have hE : !![0, 1; 0, 0] ∈ 𝔥 := by
+    have h := 𝔥.add_mem ha (𝔥.smul_mem a hF)
+    convert h using 1
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  have hH : !![1, 0; 0, -1] ∈ 𝔥 := by
+    have h := hbr _ hE _ hF
+    convert h using 1
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  have h := 𝔥.add_mem (𝔥.add_mem (𝔥.smul_mem (M 0 0) hH) (𝔥.smul_mem (M 0 1) hE))
+    (𝔥.smul_mem (M 1 0) hF)
+  convert h using 1
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+  linear_combination hM
 
 /-- **Terminal velocity.** If `B` is the solution with `B → 1`, `x B' → 0`, every solution
 satisfies `x' → x'(0)B(0) - x(0)B'(0)`. -/
@@ -1515,7 +1584,10 @@ theorem solvable_partner {ε : ℝ} (hε : ε ≠ 0) (t : ℝ) :
 end physics
 
 #print axioms no_closed_form
+#print axioms renormalised_force
 #print axioms renormalised
+#print axioms painleve_obstruction
+#print axioms aging_generates
 #print axioms terminal_velocity
 #print axioms solvable_partner
 end AgingSpring
