@@ -5,9 +5,20 @@ permissions:
 jobs:
   lean:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: lean
     steps:
       - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
-        with:
-          lake-package-directory: lean
-          use-mathlib-cache: true
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Resolve dependencies and fetch prebuilt Mathlib
+        run: |
+          [ -f lake-manifest.json ] || lake update
+          lake exe cache get
+          echo "MANIFEST-BEGIN"; cat lake-manifest.json; echo "MANIFEST-END"
+      - name: Check the proof
+        run: lake build
