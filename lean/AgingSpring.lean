@@ -605,9 +605,11 @@ lemma no_exp (hconst : ∀ x : E, D x = 0 → ∃ c : F, algebraMap F E c = x)
   apply hu
   refine ⟨C c * X ^ p - C (x ^ q), ?_, ?_⟩
   · intro h0
-    have := congrArg (fun r : F[X] => r.coeff 0) h0
-    simp [coeff_X_pow, hp.ne', hp.ne] at this
-    exact hx this.1
+    have h1 : (C c * X ^ p - C (x ^ q) : F[X]).coeff 0 = -(x ^ q) := by
+      rw [coeff_sub, coeff_C_mul, coeff_X_pow, coeff_C_zero, ite_eq_right hp.ne, mul_zero,
+        zero_sub]
+    rw [h0, coeff_zero] at h1
+    exact pow_ne_zero q hx (neg_eq_zero.1 h1.symm)
   · simp only [map_sub, map_mul, aeval_C, map_pow, aeval_X]
     rw [hc, ← hz, e1, sub_self]
 
@@ -1093,8 +1095,7 @@ lemma no_rational_solution
   set m := S.natTrailingDegree with hm
   have hlow : ∀ i, i < m → S.coeff i = 0 := fun i hi => coeff_eq_zero_of_lt_natTrailingDegree hi
   have hsm : S.coeff m ≠ 0 := by
-    have := trailingCoeff_nonzero_iff_nonzero.2 hS
-    simpa [trailingCoeff] using this
+    exact trailingCoeff_nonzero_iff_nonzero.2 hS
   have hmn : m ≤ n := natTrailingDegree_le_natDegree S
   have hXlow : ∀ p : F[X], (∀ i, i < m → p.coeff i = 0) → (X * p).coeff m = 0 := by
     intro p hp
@@ -1128,7 +1129,7 @@ lemma no_rational_solution
   set x := z ^ 2 / sn ^ 2
   apply mul_right_cancel₀ (pow_ne_zero 2 hsn)
   push_cast
-  linear_combination e2 - x * sn * c1' - 2 * (m * b + β) * e1
+  linear_combination e2 - x * sn * c1' + 2 * (m * b + β) * e1
 
 section norm
 variable {K : Type*} [Field K] [CharZero K] [Algebra K E] {dK : Derivation ℤ K K}
